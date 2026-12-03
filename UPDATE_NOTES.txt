@@ -1,0 +1,30 @@
+HITIQ V1.3 — Saved Session Videos
+
+Replace these four files in the ROOT of your GitHub repository:
+- index.html
+- sw.js
+- manifest.webmanifest
+- icon.svg (unchanged, included for convenience)
+
+What changed:
+- When you save a hitting session with a selected video, HITIQ stores the actual video file in browser IndexedDB on that device.
+- The session stores a reference to the saved video.
+- Open the player dashboard to play saved session videos again after closing and reopening HITIQ.
+- The UI clarifies that videos are stored locally and do not sync across devices yet.
+- The service worker cache was bumped to v6.
+
+Important limitations:
+- Videos are stored only in the browser/site storage where they were added. Safari, the Home Screen app, and desktop browsers may each have separate storage. This update does NOT add cloud sync.
+- Large videos may exceed available browser storage. If saving fails, HITIQ asks whether to save the session without the video.
+- JSON exports include session metadata but not the video bytes. Keep original videos backed up in Photos/Files.
+- Existing sessions that only stored a filename cannot recover the video automatically; select the original clip again in a new session to store it.
+- Automatic AI swing analysis, accounts, payments, and cloud storage are not included.
+
+Before replacing files:
+1. In HITIQ, export a JSON backup from Settings & Data if you have player/session information to protect.
+2. Unzip this archive. Open the checkv12 folder.
+3. Upload the four listed files to the root of your GitHub hitiq repository and replace the existing copies.
+4. Commit the changes and wait for GitHub Pages to deploy.
+5. Reload the site with Ctrl+Shift+R on the computer. On iPhone, fully close and reopen the Home Screen app/Safari tab; if it still shows the old version, reopen the published website and refresh.
+
+The update uses the same localStorage key as the current prototype, so player/session metadata should remain in place. A backup is still recommended.
