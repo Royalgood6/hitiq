@@ -1,0 +1,21 @@
+HITIQ player dashboard update
+
+Replace these four files in the root of the GitHub repository:
+- index.html
+- sw.js
+- manifest.webmanifest
+- icon.svg
+
+What's changed:
+- Clicking a player's name now opens that player's individual hitting dashboard.
+- The dashboard shows profile details, session count, best logged exit velocity, average logged exit velocity, and that player's saved session entries.
+- The dashboard has a New hitting session button that preselects that player.
+- Edit remains a separate button for changing the player's profile fields.
+- Service worker cache was bumped to v5 to encourage the updated site to load.
+
+Limitations:
+- This prototype stores data locally in each browser/device.
+- Selected video files are preview-only and are not stored with sessions.
+- Automatic AI analysis, cloud sync, and live multi-camera features are not active.
+
+Important: Before replacing files, export a JSON backup from HITIQ Settings & Data if you have data you want to protect. The new version uses the same local-storage key, but a backup is still recommended.
