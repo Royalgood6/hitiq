@@ -1,0 +1,62 @@
+name: Package and verify pose runtime
+on:
+  push:
+    branches: [self-host-pose-runtime]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: bash scripts/vendor-pose.sh
+      - name: Verify asset manifest
+        run: |
+          find vendor/mediapipe -type f -exec sha256sum {} + | tee pose-assets.sha256
+          sha256sum -c pose-assets.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hitiq-pose-runtime
+          path: |
+            vendor/mediapipe/
+            pose-assets.sha256
+      - name: Install browser test runner
+        run: |
+          npm install --no-save --package-lock=false playwright
+          npx playwright install --with-deps chromium
+      - name: Test same-origin pose initialization and inference
+        run: |
+          python3 -m http.server 8765 > /tmp/hitiq-server.log 2>&1 &
+          node --input-type=module <<'JS'
+          import { chromium } from 'playwright';
+          const browser = await chromium.launch({headless:true});
+          try {
+            const page = await browser.newPage();
+            await page.route('**/*', route => {
+              const url = new URL(route.request().url());
+              return url.origin === 'http://localhost:8765' ? route.continue() : route.abort();
+            });
+            await page.goto('http://localhost:8765/');
+            const result = await page.evaluate(async () => {
+              const vision = await import('/vendor/mediapipe/vision_bundle.mjs');
+              const fileset = await vision.FilesetResolver.forVisionTasks('/vendor/mediapipe/wasm');
+              const model = await vision.PoseLandmarker.createFromOptions(fileset, {
+                baseOptions: {modelAssetPath:'/vendor/mediapipe/pose_landmarker_lite.task',delegate:'CPU'},
+                runningMode:'VIDEO',numPoses:3
+              });
+              const canvas = document.createElement('canvas');
+              canvas.width=320; canvas.height=240;
+              const ctx=canvas.getContext('2d');
+              ctx.fillStyle='black'; ctx.fillRect(0,0,320,240);
+              const result=model.detectForVideo(canvas,0);
+              model.close();
+              if (!Array.isArray(result.landmarks) || result.landmarks.length !== 0) throw new Error('Unexpected blank-frame result');
+              return {initialized:true,blankFramePoses:result.landmarks.length};
+            });
+            console.log(JSON.stringify(result));
+          } finally { await browser.close(); }
+          JS
