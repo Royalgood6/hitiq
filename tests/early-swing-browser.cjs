@@ -36,7 +36,7 @@ async function run() {
       };
     });
     await page.locator('[data-page="history"]').first().click();
-    await page.waitForFunction(() => data.sessions[0]?.swingTimingAI?.analysisVersion === 1862, null, { timeout: 120000 });
+    await page.waitForFunction(() => data.sessions[0]?.swingTimingAI?.analysisVersion === 1863, null, { timeout: 120000 });
     const result = await page.evaluate(() => ({
       windows: frameChecks.map(frames => [frames[0]?.t, frames.at(-1)?.t]),
       status: document.querySelector('.analysis-status')?.textContent,
@@ -51,6 +51,30 @@ async function run() {
     assert.match(result.status, /did not confirm contact/);
     assert.match(await page.locator('[data-metric="ev"]').innerText(), /—/);
     assert.match(await page.locator('[data-metric="distance"]').innerText(), /—/);
+    const trace = result.scan.barrelTrace;
+    assert.ok(trace?.points.length >= 5 && trace.bridge, 'recover the early barrel positions around blur');
+    assert.equal(trace.contact, null);
+    assert.ok(trace.points[0].t < 0.22 && trace.points.at(-1).t < 0.45, 'keep the trail within the early swing');
+    assert.ok((trace.points.at(-1).barrel.x - trace.points[0].barrel.x) * 568 > 40, 'reach the extended barrel');
+    const video = page.locator('.session-card video');
+    const overlay = page.locator('.video-annotation-overlay');
+    const orangePixels = () => overlay.evaluate(canvas => {
+      const { data } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
+      let count = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i] > 150 && data[i + 2] < 165 && data[i + 3] > 100) count++;
+      }
+      return count;
+    });
+    await video.evaluate(v => seekSwingFrame(v, 0.54));
+    assert.ok(await orangePixels() >= 18, 'render an actual line over the clip');
+    const pause = await overlay.evaluate(canvas => canvas.toDataURL());
+    await video.evaluate(v => seekSwingFrame(v, 1.55));
+    assert.equal(await overlay.evaluate(canvas => canvas.toDataURL()), pause, 'hold the trail through the reset');
+    await page.getByRole('button', { name: 'Hide bat trail' }).click();
+    assert.equal(await orangePixels(), 0, 'hide the recovered trail');
+    await page.getByRole('button', { name: 'Show bat trail' }).click();
+    assert.ok(await orangePixels() >= 18, 'toggle the recovered trail back on');
     console.log('Early-swing regression passed', browser.version(), result.windows);
   } finally {
     await browser.close();

@@ -37,7 +37,7 @@ async function run() {
       status: document.querySelector('.analysis-status')?.textContent,
     }));
     console.log('Saved session recovery', { status, recovered: scan.recoveredBarrel, estimates: scan.performance });
-    assert.equal(scan.analysisVersion, 1862);
+    assert.equal(scan.analysisVersion, 1863);
     assert.equal(scan.recoveredBarrel, true);
     assert.ok(scan.performance?.contact >= 5.14 && scan.performance.contact <= 5.27);
     assert.equal(timing.contact, Number(scan.performance.contact.toFixed(3)));

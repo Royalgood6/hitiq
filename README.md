@@ -1,4 +1,4 @@
-# HITIQ V1.86.2
+# HITIQ V1.86.3
 
 HITIQ checks the original video frames around likely contact when the browser can deliver high-frame-rate video. It uses their source timestamps to estimate initial ball flight and barrel speed. The analysis row shows **60 fps source timing** or **120 fps source timing** when that pass supplies the displayed estimates. The usual scan remains available for 30 fps video and when there are too few source frames.
 
@@ -20,6 +20,8 @@ Open `http://127.0.0.1:8000/`. For iPhone access, use an HTTPS host you control 
 4. For a longer recording, set a clip range of up to eight seconds around one swing.
 
 The trail estimates a two-dimensional path from the video. Selecting a pose metric switches the video to that marking. Use **Analyze again** to add blur evidence to an earlier completed scan. The release ZIP contains the app and its bundled pose runtime. Session backups and swing footage are separate.
+
+If the barrel blurs or the hitter swings near the start of the clip, HITIQ checks a short window around the hand motion for additional barrel observations. A lighter section connects the observations across blur. The trail can appear when there is too little ball evidence to mark contact. A contact ring appears only when the ball scan confirms it.
 
 ## Review automatic contact estimates
 
@@ -59,5 +61,7 @@ The browser tests default to `http://127.0.0.1:8000/`. Set `HITIQ_BASE_URL` if y
 `tests/native-frames-browser.cjs` uses FFmpeg to generate full-speed test trajectories with distinct source frames at 60 and 120 fps. It checks automatic contact time, launch angle, exit velocity and barrel speed, verifies the metric cards on a saved 120 fps session with a fixture pose guide, and checks that a pitch with no hit stays unconfirmed. Run it with `node tests/native-frames-browser.cjs` for Chromium or add `webkit` for WebKit with the iPhone 15 device profile.
 
 `tests/cage-browser.cjs` checks saved-session analysis of the two supplied batting-cage clips. Set `HITIQ_TEST_CAGE_FIRST` to `Video_1 (1).mov` and `HITIQ_TEST_CAGE_SECOND` to `Video (3).mov`. Pass `webkit` as the script argument to use the iPhone profile.
+
+Set `HITIQ_TEST_CAGE_NO_CONTACT=1` to run the first cage clip with contact estimates disabled and verify that its barrel trail still draws.
 
 `tests/early-swing-browser.cjs` checks the automatic retry for `Video (4).mov`. Set `HITIQ_TEST_EARLY_SWING` to the original attachment and use `webkit` for the iPhone profile.

@@ -1,3 +1,9 @@
+# V1.86.3 validation
+
+In `Video (4).mov`, the main scan favored the later reset. Its earlier retry found some barrel candidates, but the rendering filter rejected a gap during the fast swing. The focused retry uses the hitter's grip movement to select the early swing and to check the direction of the visible extension. In Chromium 156 and WebKit 26.5 with the iPhone 15 profile, the recovered trail begins near 0.12 s and holds from the end of the swing through the reset. The browser test also checks both states of the trail toggle and verifies that no contact mark or speed estimate is generated for this clip.
+
+In `Video_1 (1).mov`, the net and foreshortened bat left few usable observations near 2.42 s. A local pass anchored to the visible gloves and barrel checks the approach and holds the displayed path at contact. A separate browser regression disables the contact estimator and checks that the same swing still draws its barrel path without a contact ring.
+
 # V1.86.2 validation
 
 FFmpeg encoded individually rendered frames with a known contact time of 1.004 s, a launch angle of 25.3°, a projected exit velocity of 95.7 mph, and a projected barrel speed of 54.8 mph. The browser decoded the H.264 video, and the production ball and bat trackers analyzed its pixels using the fixture's hitter guide.

@@ -11,7 +11,7 @@
   const angleBetween = (a, b) => Math.acos(Math.max(-1, Math.min(1, a.x * b.x + a.y * b.y)));
   const within = (value, min, max) => Math.max(min, Math.min(max, value));
 
-  function createDetector() {
+  function createDetector({ recovery = false } = {}) {
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
     let recent = [];
@@ -48,6 +48,12 @@
         }
       }
       if (hand) origins.unshift(hand);
+      if (recovery && hand) {
+        // Wrist and glove centers can be offset from the handle after the hands roll.
+        for (const dy of [-1, 0, 1]) for (const dx of [-1, 0, 1]) {
+          if (dx || dy) origins.push({ x: hand.x + dx * originStep * 0.75, y: hand.y + dy * originStep * 0.75 });
+        }
+      }
       const candidates = [];
       const luminance = (pixels, x, y) => {
         const i = (Math.round(y) * width + Math.round(x)) * 4;
@@ -58,13 +64,13 @@
 
       for (const origin of origins) {
         const handOffset = hand ? distance(origin, hand) / torso : distance(origin, body) / torso * 0.55;
-        for (let d = 0; d < directions.length; d += 2) {
+        for (let d = 0; d < directions.length; d += recovery ? 1 : 2) {
           const direction = directions[d];
           const shoulderDistance = distance(body, origin);
           const shoulderAlignment = shoulderDistance > torso * 0.30
             ? ((body.x - origin.x) * direction.x + (body.y - origin.y) * direction.y) / shoulderDistance
             : 0;
-          if (shoulderAlignment > 0.78) continue;
+          if (shoulderAlignment > 0.78 && !(recovery && hand && handOffset < 0.27)) continue;
           let strength = 0, motion = 0, hits = 0, tail = 0, misses = 0, sign = 0;
           let light = 0, saturation = 0;
           let best = null;
@@ -80,8 +86,8 @@
             const high = Math.min(center - a, center - b);
             const low = Math.min(a - center, b - center);
             if (!sign && Math.max(high,low) >= 10) sign = high >= low ? 1 : -1;
-            const ridge = sign > 0 ? high : low;
-            if (ridge >= 9) {
+            const ridge = recovery ? Math.max(high, low) : sign > 0 ? high : low;
+            if (ridge >= (recovery ? 7 : 9)) {
               strength += Math.min(68, ridge);
               motion += before ? Math.min(68, Math.abs(center - luminance(before, x, y))) : 0;
               const pixel = (Math.round(y) * width + Math.round(x)) * 4;
@@ -95,9 +101,9 @@
               misses++;
               tail = 0;
             }
-            if (misses > 4) break;
+            if (misses > (recovery ? 7 : 4)) break;
             const coverage = hits / (i - start + 1);
-            if (length < shortest || coverage < 0.70 || tail < 2) continue;
+            if (length < shortest || coverage < (recovery ? 0.58 : 0.70) || tail < 2) continue;
             const insideTorso = Math.abs(x - body.x) < torso * 0.72 && y - body.y > torso * 0.24;
             const insideHead = Math.hypot((x-body.x)/(torso*0.45),(y-body.y+torso*0.57)/(torso*0.36)) < 1;
             const verticalBackground = direction.y < -0.93 && Math.abs(x-body.x) > torso*0.68 &&
@@ -106,9 +112,9 @@
             const warm = saturation / hits;
             const brightness = light / hits;
             const motionScore = motion / hits;
-            if (insideTorso || insideHead || verticalBackground || reach > 1.95 || motionScore < 7 || (warm > 65 && brightness < 110)) continue;
+            if (insideTorso || insideHead || verticalBackground || reach > (recovery ? 2.4 : 1.95) || motionScore < 7 || (warm > 65 && brightness < 110)) continue;
             const score = strength / (i - start + 1) * 0.50 + motionScore * 0.72 +
-              Math.min(36, length / torso * 25) - handOffset * 16 -
+              Math.min(36, length / torso * 25) - handOffset * (recovery ? 38 : 16) -
               Math.max(0, shoulderAlignment) * 11 -
               Math.max(0, warm - 23) * 0.83 - Math.max(0, 100 - brightness) * 0.64;
             if (!best || score > best.score) best = { length, score, brightness, warm };
@@ -222,6 +228,87 @@
   }
 
   const mix = (a, b, fraction) => ({ x: a.x + (b.x - a.x) * fraction, y: a.y + (b.y - a.y) * fraction });
+  const projectedDistance = (a, b, aspect) => Math.hypot((a.x - b.x) * aspect, a.y - b.y);
+
+  function recoverQuickSwing(frames, aspect, gripBurst) {
+    const { time, grip, direction } = gripBurst;
+    const alongSwing = (a, b) => (a.x - b.x) * aspect * direction.x + (a.y - b.y) * direction.y;
+    const focused = frames.map(f => f.time < time + 0.065 ? f : { ...f, candidates: f.candidates.filter(p =>
+      alongSwing(p.barrel, p.grip) >= 0.055 && alongSwing(p.barrel, grip) >= 0.09) });
+    const points = findSwing(focused, aspect);
+    if (points.length < 5) return null;
+    const travel = (a, b) => projectedDistance(a.barrel, b.barrel, aspect);
+    const rates = points.slice(1).map((p, i) => alongSwing(p.barrel, points[i].barrel) / (p.t - points[i].t));
+    const peak = rates.indexOf(Math.max(...rates));
+    const before = points[peak], after = points[peak + 1];
+    if (peak < 1 || peak + 2 >= points.length || Math.abs(time - (before.t + after.t) / 2) > 0.13 ||
+        alongSwing(after.barrel, before.barrel) < 0.085 || after.t - before.t > 0.14 ||
+        projectedDistance(before.grip, after.grip, aspect) > travel(before, after) * 0.82) return null;
+    const hasGrip = point => frames.some(f => f.grip && Math.abs(f.time - point.t) <= 0.07 &&
+      projectedDistance(f.grip, point.grip, aspect) <= 0.12);
+    if (!hasGrip(before) || !hasGrip(after)) return null;
+    // Draw only the observed runs on either side, joining the short blur gap
+    // in a lighter stroke. This pass has no ball-contact evidence.
+    const usableStep = (a, b) => b.t - a.t <= 0.055 ||
+      (b.t - a.t <= 0.10 && travel(a, b) <= 0.105);
+    let start = peak, end = peak + 1;
+    while (start > 0 && before.t - points[start - 1].t <= 0.15 && usableStep(points[start - 1], points[start])) start--;
+    while (end + 1 < points.length && points[end + 1].t <= time + 0.165 &&
+      alongSwing(points[end + 1].barrel, points[end].barrel) >= -0.01 && usableStep(points[end], points[end + 1])) end++;
+    if (peak - start < 1) return null;
+    return { points: points.slice(start, end + 1), contact: null, bridge: {
+      t: before.t, endTime: after.t, start: before.barrel, end: after.barrel,
+      control: mix(before.barrel, after.barrel, 0.5),
+    } };
+  }
+
+  function recoverCageApproach(frames, aspect, trace) {
+    const anchor = trace.points.at(-1), impact = trace.contact;
+    if (!anchor || !impact || !trace.bridge) return null;
+    const distanceTo = (a, b) => projectedDistance(a, b, aspect);
+    const candidates = frame => frame.candidates.filter(p => frame.grip &&
+      distanceTo(p.grip, frame.grip) <= 0.055);
+    // Confirm the blurred approach using a moving shaft visible immediately
+    // after contact. Use that evidence to validate the trace without extending it.
+    const exit = frames.some(frame => frame.time > impact.t && frame.time - impact.t <= 0.07 &&
+      candidates(frame).some(p => p.score >= 58 && distanceTo(p.barrel, impact.position) <= 0.068));
+    if (!exit) return null;
+    const points = [anchor];
+    for (const frame of frames.filter(f => f.time < anchor.t && impact.t - f.time <= 0.15).reverse()) {
+      const next = points[0];
+      const observed = candidates(frame).filter(p => {
+        const step = distanceTo(p.barrel, next.barrel);
+        const remaining = distanceTo(p.barrel, impact.position);
+        return p.score >= 42 && step >= 0.025 && step <= 0.17 &&
+          remaining >= distanceTo(next.barrel, impact.position) + 0.012;
+      }).sort((a, b) => distanceTo(a.barrel, next.barrel) - distanceTo(b.barrel, next.barrel))[0];
+      if (observed && next.t - frame.time <= 0.071) points.unshift({ t: frame.time, grip: observed.grip, barrel: observed.barrel });
+    }
+    return points.length >= 3 ? { ...trace, points } : null;
+  }
+
+  function recoverGlovedSwing(frames, aspect, burstTime) {
+    const distanceTo = (a, b) => projectedDistance(a, b, aspect);
+    const visible = frames.flatMap(f => !f.grip ? [] : f.candidates.filter(p =>
+      p.score >= 45 && distanceTo(p.grip, f.grip) <= 0.055).map(p => ({ ...p, t: f.time })));
+    const exit = visible.find(p => p.t >= burstTime + 0.04 && p.t <= burstTime + 0.15 && p.score >= 65 &&
+      visible.some(q => q.t > p.t && q.t - p.t <= 0.063 && q.score >= 58 &&
+        distanceTo(q.barrel, p.barrel) <= 0.06 && angleBetween(q.direction, p.direction) <= 0.45));
+    if (!exit) return null;
+    const support = visible.filter(p => exit.t - p.t >= 0.02 && exit.t - p.t <= 0.13 &&
+      distanceTo(p.grip, exit.grip) <= 0.14 && angleBetween(p.direction, exit.direction) >= 1.15 &&
+      distanceTo(p.barrel, exit.barrel) >= 0.09 && distanceTo(p.barrel, exit.barrel) <= 0.32)
+      .sort((a, b) => b.t - a.t || b.score - a.score);
+    const supporting = p => visible.findLast(q => q.t < p.t && p.t - q.t <= 0.105 &&
+      distanceTo(q.grip, p.grip) <= 0.15 && distanceTo(q.barrel, p.barrel) <= 0.17 &&
+      angleBetween(q.direction, p.direction) <= 0.60);
+    const before = support.find(p => supporting(p));
+    if (!before) return null;
+    const prior = supporting(before);
+    return { points: [prior, before, exit].map(({ t, grip, barrel }) => ({ t, grip, barrel })), contact: null,
+      bridge: { t: before.t, endTime: exit.t, start: before.barrel, end: exit.barrel,
+        control: mix(before.barrel, exit.barrel, 0.5) } };
+  }
 
   function throughContact(samples, contact, aspect, ballPoint, blurStart, maxBlurTime = 0.104) {
     if (!samples?.length) return { points: [], contact: null };
@@ -309,15 +396,8 @@
 
   function paint(ctx, trace, time, rect) {
     const { points, contact, bridge } = trace;
-    const visible = points.filter(p => p.t <= time);
     const impact = contact && time >= contact.t ? contact.position : null;
-    if (!visible.length && !impact) return false;
-    const last = visible.at(-1), next = points[visible.length];
-    const aspect = rect.width / rect.height;
-    if (last && next && next.t - last.t <= 0.073 &&
-        Math.hypot((next.barrel.x - last.barrel.x) * aspect, next.barrel.y - last.barrel.y) <= 0.095) {
-      visible.push({ barrel: mix(last.barrel, next.barrel, (time - last.t) / (next.t - last.t)) });
-    }
+    if ((!points.length || points[0].t > time) && !impact) return false;
 
     const toCanvas = point => ({ x: rect.x + point.x * rect.width, y: rect.y + point.y * rect.height });
     const width = Math.max(1.8, rect.width / 335);
@@ -327,8 +407,15 @@
     ctx.clip();
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    const trail = visible.map(p => toCanvas(p.barrel));
-    if (trail.length > 1) {
+    const paintRun = run => {
+      const visible = run.filter(p => p.t <= time);
+      const last = visible.at(-1), next = run[visible.length];
+      if (last && next && next.t - last.t <= 0.073 &&
+          projectedDistance(next.barrel, last.barrel, rect.width / rect.height) <= 0.095) {
+        visible.push({ barrel: mix(last.barrel, next.barrel, (time - last.t) / (next.t - last.t)) });
+      }
+      if (visible.length < 2) return;
+      const trail = visible.map(p => toCanvas(p.barrel));
       ctx.beginPath();
       ctx.moveTo(trail[0].x, trail[0].y);
       for (let i = 1; i < trail.length - 1; i++) {
@@ -344,7 +431,8 @@
       ctx.strokeStyle = 'rgba(255,187,105,0.84)';
       ctx.lineWidth = width;
       ctx.stroke();
-    }
+    };
+    paintRun(bridge ? points.filter(p => p.t <= bridge.t) : points);
     if (bridge && time > bridge.t) {
       const progress = Math.min(1, (time - bridge.t) / (bridge.endTime - bridge.t));
       const start = toCanvas(bridge.start), control = toCanvas(bridge.control), end = toCanvas(bridge.end);
@@ -359,6 +447,7 @@
       ctx.strokeStyle = 'rgba(255,201,132,0.68)';
       ctx.lineWidth = width;
       ctx.stroke();
+      paintRun(points.filter(p => p.t >= bridge.endTime));
     }
     if (impact) {
       const position = toCanvas(impact);
@@ -375,5 +464,5 @@
     return true;
   }
 
-  global.HITIQBatTrail = { createDetector, findSwing, throughContact, paint };
+  global.HITIQBatTrail = { createDetector, findSwing, throughContact, recoverQuickSwing, recoverCageApproach, recoverGlovedSwing, paint };
 })(globalThis);
