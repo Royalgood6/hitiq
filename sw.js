@@ -1,5 +1,8 @@
-const CACHE='hitiq-v1-cache-6';
-const ASSETS=['./','./index.html','./manifest.webmanifest','./icon.svg'];
+const CACHE='hitiq-v1-cache-1862';
+const ASSETS=[
+  './','./index.html','./manifest.webmanifest','./icon.svg',
+  './pose-import.js','./bat-trail.js?v=1860','./contact-metrics.js?v=1862','./native-impact.js?v=1862.1',
+];
 self.addEventListener('install',event=>{self.skipWaiting();event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)))});
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('hitiq-v1-cache-')&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',event=>{

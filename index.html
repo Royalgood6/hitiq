@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#101827"><title>HITIQ V1.64 — Metric Alignment Fix</title>
+<meta name="theme-color" content="#101827"><title>HITIQ V1.86.2 — Source-Frame Swing Review</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg">
 <style>
 :root{--bg:#0b1120;--panel:#121c2d;--panel2:#18253a;--line:#293951;--text:#eef4ff;--muted:#9eafc7;--lime:#c6f36a;--cyan:#63d9ed;--orange:#ffb86b}
@@ -203,6 +203,9 @@
 @media(min-width:900px){.session-video{display:grid!important;grid-template-columns:minmax(0,1fr) 230px;grid-template-rows:auto auto;align-items:start;gap:10px}.session-video .video-annotation-wrap{grid-column:1;grid-row:1 / span 2;min-width:0}.session-video .video-annotation-wrap video{max-height:calc(100vh - 230px)!important}.session-video>.video-review-tools{grid-column:2;grid-row:1;position:sticky;top:12px;bottom:auto;display:flex!important;flex-direction:column!important;align-items:stretch!important;max-height:calc(100vh - 150px);overflow-y:auto;margin-top:0!important;padding:8px!important;gap:6px!important}.session-video>.video-review-tools>*{max-width:100%;min-width:0}.session-video>.video-review-tools .video-scrubber{order:20;grid-template-columns:1fr;gap:4px}.session-video>.video-review-tools .video-seek-bar{order:21;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.session-video>.video-review-tools .video-seek-bar button{min-width:0;white-space:normal}.session-video>.video-review-tools .video-drawing-details{width:100%}.session-video>.video-review-tools .video-drawing-details>summary{text-align:center}.session-video>.video-review-tools .video-play-toggle{min-width:0;width:100%}.session-video>.video-review-tools select{width:100%;min-width:0}.session-video .video-meta{grid-column:1 / -1}}
 @media(max-width:899px){.session-video{display:block!important}.session-video>.video-review-tools{position:relative!important;max-height:none!important;overflow:visible!important}}
 .session-metrics-top .session-metric-pill{cursor:help}
+.session-metric-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:6px 0 10px}
+.session-metric-actions button,.video-review-tools .bat-trail-toggle{min-height:34px;padding:6px 9px;font-size:12px}
+.session-metric-actions [role="status"]{color:var(--muted);font-size:12px}
 </style>
 
 <style id="hitiq-approved-controls-layout">
@@ -465,7 +468,7 @@
 <section id="page-home">
 <div class="hero"><div><span class="pill">YOUR HITTING WORKSPACE</span><h2>Every swing has a purpose.</h2><p>Capture practice, track your numbers, and organize swing video from the angles that matter.</p><div class="actions" style="margin-top:15px"><button onclick="go('lab')">＋ New hitting session</button><button class="secondary" id="managePlayersHome" type="button">Manage players</button></div></div><div class="ball">⚾</div></div>
 <div class="grid"><div class="card"><div class="stat-label">SESSIONS LOGGED</div><div class="stat" id="statSessions">0</div><div class="stat-sub">Saved on this device</div></div><div class="card"><div class="stat-label">LATEST EXIT VELOCITY</div><div class="stat" id="statEV">— <small style="font-size:14px">mph</small></div><div class="stat-sub">Use radar-confirmed or clearly labeled estimates</div></div><div class="card"><div class="stat-label">BEST LOGGED EXIT VELOCITY</div><div class="stat" id="statBestEV">— <small style="font-size:14px">mph</small></div><div class="stat-sub">Across saved sessions on this device</div></div></div>
-<div class="notice warning"><strong>Measurement status:</strong> The only core performance metrics are exit velocity, launch angle, and estimated distance. HITIQ does not yet have a validated ball-tracking model, so it will not invent automatic measurements from a swing video.</div>
+<div class="notice warning"><strong>Measurement status:</strong> Video scans can estimate exit velocity, launch angle, hand speed, and bat speed at contact when the ball and swing are visible. Saved measurements take priority.</div>
 <div class="section-head"><h3>Recent sessions</h3><button class="secondary" onclick="go('history')">View all</button></div><div class="list" id="recentList"></div>
 </section>
 <section id="page-lab" class="hidden">
@@ -474,7 +477,7 @@
 <div class="section-head"><h3>2 · Camera angle</h3></div><div class="angle" id="angles"><button class="selected" data-angle="Side">Side</button><button data-angle="Front">Front</button><button data-angle="Behind hitter">Behind hitter</button><button data-angle="Rear-side">Rear-side</button></div><p class="stat-sub">Tip: keep the hitter's full body and bat visible. Mount cameras safely outside the bat path.</p>
 <div class="section-head"><h3>3 · Add video</h3></div><div class="field"><label>Choose an existing clip or record a new one</label><div class="actions"><label for="videoInput" class="button-like" style="display:inline-block;background:var(--lime);color:#152018;border-radius:10px;padding:11px 14px;font-weight:750;cursor:pointer;margin:0">Choose existing video</label><button id="recordVideo" class="secondary" type="button">Record new video</button></div><input id="videoInput" class="file-picker" type="file" accept="video/*,video/mp4,video/quicktime" aria-label="Choose existing video"><input id="recordInput" class="file-picker" type="file" accept="video/*" capture="environment" aria-label="Record new video"><small class="stat-sub">Choose existing video opens your photo library/files. Record new video opens the camera when supported. Videos are saved locally with the session when you tap Save session. Storage depends on available device space; videos do not sync across devices yet.</small></div><div id="videoPreview" class="video-grid"></div>
 <div class="section-head"><h3>4 · Core ball-flight results</h3></div><div class="row"><div class="field"><label>Exit velocity (mph)</label><input id="ev" type="number" min="0" max="200" placeholder="e.g. 72"></div><div class="field"><label>Launch angle (degrees)</label><input id="launch" type="number" min="-90" max="90" placeholder="e.g. 18"></div><div class="field"><label>Estimated distance (ft)</label><input id="distance" type="number" min="0" max="600" placeholder="e.g. 225"></div><div class="field"><label>Measurement source</label><select id="source"><option>Manual entry</option><option>Radar-confirmed</option></select></div></div><p class="stat-sub" style="margin:-2px 0 12px">AI automation is the next step. Reliable exit velocity needs high-frame-rate ball tracking plus a calibrated scale; launch angle needs a visible ball trajectory; distance is an estimate that depends on launch conditions. Until those checks are connected, enter verified values rather than treating guesses as measurements.</p><div class="field"><label>Coach/player notes</label><textarea id="notes" rows="3" placeholder="What felt good? What do you want to work on?"></textarea></div><div class="field"><label>Tags (comma-separated)</label><input id="sessionTags" placeholder="e.g. tee work, timing, game prep"></div><div class="actions"><button id="saveSession">Save session</button><button class="secondary" id="clearForm">Clear form</button></div></div>
-<div class="section-head"><h3>Coaching review</h3></div><div class="card"><div class="notice warning">HITIQ is not yet running an AI video model. This section provides a note-taking framework, not automatic swing diagnosis.</div><div class="row"><div class="field"><label>What did you notice?</label><select id="observation"><option>Choose an observation…</option><option>Balance / head movement</option><option>Load and timing</option><option>Stride / lower body</option><option>Rotation / separation</option><option>Bat path / contact</option><option>Follow-through</option><option>Not sure yet</option></select></div><div class="field"><label>Next practice focus</label><select id="drill"><option>Choose a focus…</option><option>Balance hold drill</option><option>Stride-and-freeze drill</option><option>Dry swings with a mirror</option><option>Controlled tee work</option><option>Opposite-field contact drill</option><option>Coach review recommended</option></select></div></div><p class="stat-sub">Drills are generic practice ideas. Choose them with a qualified coach based on the player's needs.</p></div>
+<div class="section-head"><h3>Coaching review</h3></div><div class="card"><div class="notice warning">Coaching notes are manual. Experimental pose analysis is available in saved video sessions; tracking accuracy is not yet validated.</div><div class="row"><div class="field"><label>What did you notice?</label><select id="observation"><option>Choose an observation…</option><option>Balance / head movement</option><option>Load and timing</option><option>Stride / lower body</option><option>Rotation / separation</option><option>Bat path / contact</option><option>Follow-through</option><option>Not sure yet</option></select></div><div class="field"><label>Next practice focus</label><select id="drill"><option>Choose a focus…</option><option>Balance hold drill</option><option>Stride-and-freeze drill</option><option>Dry swings with a mirror</option><option>Controlled tee work</option><option>Opposite-field contact drill</option><option>Coach review recommended</option></select></div></div><p class="stat-sub">Drills are generic practice ideas. Choose them with a qualified coach based on the player's needs.</p></div>
 </section>
 <section id="page-drills" class="hidden">
 <div class="hero"><div><span class="pill">TRAINING LIBRARY · STAGE 1</span><h2>Every rep has a purpose.</h2><p>Find a drill by skill, match a practice focus, and send the drill into your next Hitting Lab session.</p></div><div class="ball">⚾</div></div>
@@ -488,65 +491,271 @@
 <section id="page-profile" class="hidden"><div class="hero"><div><span class="pill">PLAYER DASHBOARD</span><h2 id="profileTitle">Player profile</h2><p id="profileSubtitle">Individual hitting progress and session history.</p></div><div class="ball">⚾</div></div><div class="actions" style="margin-bottom:14px"><button class="secondary" type="button" onclick="go('players')">← Back to Players</button><button type="button" id="profileNewSession">＋ New hitting session</button><button class="secondary" type="button" id="profileEdit">Edit profile</button></div><div class="grid"><div class="card"><div class="stat-label">SESSIONS</div><div class="stat" id="profileSessions">0</div><div class="stat-sub">Saved for this player</div></div><div class="card"><div class="stat-label">BEST LOGGED EXIT VELOCITY</div><div class="stat" id="profileBestEV">—</div><div class="stat-sub">Manual or radar entry, as recorded</div></div><div class="card"><div class="stat-label">AVERAGE LOGGED EXIT VELOCITY</div><div class="stat" id="profileAvgEV">—</div><div class="stat-sub">Only sessions with an exit velocity</div></div></div><div class="card"><div class="section-head" style="margin-top:0"><h3>Player details</h3></div><p id="profileDetails" class="stat-sub"></p><div class="section-head"><h3>Hitting sessions</h3></div><div id="profileSessionList" class="list"></div><p class="stat-sub" style="margin-top:12px">Videos are saved with sessions in this browser on this device. They do not sync to other devices yet. Automatic AI swing analysis is not connected.</p></div></section>
 <section id="page-history" class="hidden"><div class="hero"><div><span class="pill">DEVELOPMENT LOG</span><h2>Session history</h2><p>Find practice sessions, review measurements, and play or attach videos from one organized list.</p></div><div class="ball">📈</div></div><div class="card"><div class="actions"><button class="secondary" id="exportData">Export data (JSON)</button><button id="exportFullBackup">Full backup (videos + data)</button><button class="secondary" onclick="go('lab')">＋ Add session</button></div><div class="history-filters"><div><label for="historySearch">Search sessions</label><input id="historySearch" placeholder="Session, player, notes…"></div><div><label for="historyPlayer">Player</label><select id="historyPlayer"><option value="all">All players</option></select></div><div><label for="historySport">Sport</label><select id="historySport"><option value="all">All sports</option><option>Baseball</option><option>Fastpitch Softball</option></select></div><div><label for="historyVideo">Video</label><select id="historyVideo"><option value="all">All sessions</option><option value="with">Video available on this device</option><option value="missing">No video available on this device</option></select></div><div><label for="historySort">Order</label><select id="historySort"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="evhigh">Exit velo: high-low</option></select></div></div><p id="historyCount" class="stat-sub" aria-live="polite"></p><div id="historyList" class="list"></div></div></section>
 <section id="page-coach" class="hidden"><div class="hero"><div><span class="pill">COACH & TEAM CENTER</span><h2>One place for the roster.</h2><p>The first version provides local player profiles and session organization. Shared cloud rosters and team permissions come later.</p></div><div class="ball">🧢</div></div><div class="grid"><div class="card"><div class="stat-label">ROSTER SIZE</div><div class="stat" id="teamCount">0</div><div class="stat-sub">Profiles on this device</div></div><div class="card"><div class="stat-label">TEAM WORKFLOW</div><div class="stat">Ready to plan</div><div class="stat-sub">Team sessions are currently organized locally</div></div><div class="card"><div class="stat-label">SHARING</div><div class="stat">Not connected</div><div class="stat-sub">No cloud accounts or cross-device sync yet</div></div></div><button onclick="go('players')">Manage roster</button></section>
-<section id="page-settings" class="hidden"><div class="hero"><div><span class="pill">SETTINGS & DATA</span><h2>Your data, your device.</h2><p>Prototype data is stored locally in this browser. Export a full backup ZIP (including saved videos) before clearing browser storage.</p></div><div class="ball">⚙️</div></div><div class="card"><h3>Plan preview</h3><p class="stat-sub">Toggle Free/Pro to preview the proposed interface. This is not a real subscription or payment system.</p><div class="actions"><button id="settingsPlan">Switch to Pro preview</button><button class="secondary" id="importButton">Import backup (JSON / ZIP)</button><input id="importInput" class="hidden" type="file" accept="application/json,.json,.zip,application/zip,application/x-zip-compressed"><button class="danger" id="resetData">Reset local data</button></div><div class="section-head"><h3>Usage limits (proposed)</h3></div><ul><li>Free: 3 AI analyses per month.</li><li>Free: limited measurement history.</li><li>Pro: unlimited AI analyses and measurement history.</li></ul><p class="stat-sub">The AI analysis counter is a prototype placeholder; no automated video model is connected.</p></div></section>
-</main></div><div class="foot">HITIQ V1.43 prototype · clean swing review workspace · local browser storage · not a medical or professional coaching diagnosis</div></div>
-<script>
+<section id="page-settings" class="hidden"><div class="hero"><div><span class="pill">SETTINGS & DATA</span><h2>Your data, your device.</h2><p>Prototype data is stored locally in this browser. Export a full backup ZIP (including saved videos) before clearing browser storage.</p></div><div class="ball">⚙️</div></div><div class="card"><h3>Plan preview</h3><p class="stat-sub">Toggle Free/Pro to preview the proposed interface. This is not a real subscription or payment system.</p><div class="actions"><button id="settingsPlan">Switch to Pro preview</button><button class="secondary" id="importButton">Import backup (JSON / ZIP)</button><input id="importInput" class="hidden" type="file" accept="application/json,.json,.zip,application/zip,application/x-zip-compressed"><button class="danger" id="resetData">Reset local data</button></div><div class="section-head"><h3>Usage limits (proposed)</h3></div><ul><li>Free: 3 AI analyses per month.</li><li>Free: limited measurement history.</li><li>Pro: unlimited AI analyses and measurement history.</li></ul><p class="stat-sub">Pose analysis runs locally in saved video sessions. The analysis counter is not a validated accuracy measure.</p></div></section>
+</main></div><div class="foot">HITIQ V1.86.2 · source-frame swing review · local browser storage · not a medical or professional coaching diagnosis</div></div>
+<script src="pose-import.js"></script><script src="bat-trail.js?v=1860"></script><script src="contact-metrics.js?v=1862"></script><script src="native-impact.js?v=1862.1"></script><script>
+function hitiqClearPlaybackStops(video){for(const key of ['_hitiqRangeStop','_hitiqJumpHandler']){if(video[key]){video.removeEventListener('timeupdate',video[key]);video[key]=null;}}}
+function hitiqCropRect(w,h,target,previous){
+ const center=previous?.center||target;
+ const side=Math.min(Math.max(w,h),Math.max(previous?previous.scale*h*7:Math.min(w,h)*.75,96));
+ const cw=Math.min(w,side),ch=Math.min(h,side);
+ return {x:Math.max(0,Math.min(w-cw,center.x*w-cw/2)),y:Math.max(0,Math.min(h-ch,center.y*h-ch/2)),w:cw,h:ch};
+}
+function hitiqRemapPose(pose,r,w,h){return pose.map(p=>({...p,x:(r.x+p.x*r.w)/w,y:(r.y+p.y*r.h)/h,z:p.z*r.w/w}));}
+function hitiqVisualTrack(video,target,state){
+ const w=video.videoWidth,h=video.videoHeight, c=state.visualCanvas||(state.visualCanvas=document.createElement('canvas'));
+ c.width=320;c.height=Math.max(1,Math.round(320*h/w));const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(video,0,0,c.width,c.height);
+ const W=c.width,H=c.height,p=ctx.getImageData(0,0,W,H).data;
+ const sample=(x,y,r)=>{const a=[];for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++){const X=Math.round(x+i*r/2),Y=Math.round(y+j*r/2);if(X<0||Y<0||X>=W||Y>=H)return null;const k=(Y*W+X)*4;for(let z=0;z<3;z++)a.push(p[k+z]/255);}return a;};
+ const v=state.visual||(state.visual={center:{...target},template:null});const r=Math.max(3,Math.round((state.anchor?.scale||.08)*H*.45));
+ if(!v.template){v.template=sample(target.x*W,target.y*H,r);v.radius=r;return null;}
+ const x=v.center.x*W,y=v.center.y*H,R=Math.max(8,Math.round(H*.09));let best=null,second=null;const all=[];
+ for(let dy=-R;dy<=R;dy+=2)for(let dx=-R;dx<=R;dx+=2){const a=sample(x+dx,y+dy,v.radius);if(!a)continue;const error=a.reduce((n,z,i)=>n+Math.abs(z-v.template[i]),0)/a.length;all.push({x:(x+dx)/W,y:(y+dy)/H,error});}
+ all.sort((a,b)=>a.error-b.error);best=all[0];if(!best)return null;second=all.find(a=>Math.hypot((a.x-best.x)*W,(a.y-best.y)*H)>v.radius*1.5);
+ if(best.error>.13||!second||second.error-best.error<.025)return null;v.center={x:best.x,y:best.y};return v.center;
+}
+function hitiqFocusedInference(model,video,target,state,time){
+ const timestamp=Math.round(time*1000)+1+(state.inferenceOffset||0);
+ if(!target)return model.detectForVideo(video,timestamp);
+ const w=video.videoWidth,h=video.videoHeight;state.visualCenter=hitiqVisualTrack(video,target,state);const r=hitiqCropRect(w,h,target,state.previous);
+ const canvas=state.cropCanvas||(state.cropCanvas=document.createElement('canvas'));
+ const cw=640,ch=Math.max(1,Math.round(cw*r.h/r.w));if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch;}
+ canvas.getContext('2d').drawImage(video,r.x,r.y,r.w,r.h,0,0,canvas.width,canvas.height);
+ const result=model.detectForVideo(canvas,timestamp);
+ state.cropFrames=(state.cropFrames||0)+1;
+ return {...result,landmarks:(result.landmarks||[]).map(p=>hitiqRemapPose(p,r,w,h))};
+}
+function hitiqChoosePerson(candidates,target,state,time){
+ const d=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+ const app=(a,b)=>a&&b&&a.length===b.length?a.reduce((v,x,i)=>v+Math.abs(x-b[i]),0)/2:Infinity;
+ const reject=r=>{state.rejected++;state.reason=r;return null;};
+ if(!target)return reject('selection required');
+ const tracks=state.tracks||(state.tracks=[]), refs=state.references||(state.references=[]);
+ const anchor=state.anchor,prev=state.previous,unit=anchor?.scale||.08;
+ const predict=(tr)=>{const dt=Math.min(.25,Math.max(0,time-tr.time));return {x:tr.center.x+tr.vx*dt,y:tr.center.y+tr.vy*dt};};
+ const pairs=[];
+ for(const tr of tracks)for(const c of candidates){const dt=time-tr.time;if(dt>.65)continue;const u=Math.max(.008,tr.scale),m=d(c.center,predict(tr))/u,v=app(c.signature,tr.signature);if(m<Math.min(1.1,.32+dt*2)&&v<.32&&c.scale/u>.45&&c.scale/u<2.1)pairs.push({tr,c,cost:m+2*v});}
+ pairs.sort((a,b)=>a.cost-b.cost);const used=new Set(),assigned=new Map();
+ for(const {tr,c} of pairs){if(used.has(tr)||assigned.has(c))continue;used.add(tr);assigned.set(c,tr);}
+ const ranked=[], failures=[];
+ for(const c of candidates){if(!Number.isFinite(c.scale)||c.scale<.008)continue;const tr=assigned.get(c);
+ if(!anchor){const m=d(c.center,target)/c.scale;if(m<.85)ranked.push({c,score:m});continue;}
+
+ const dt=Math.max(.001,time-state.time), visual=app(c.signature,anchor.signature),best=Math.min(visual,...refs.map(r=>app(c.signature,r.signature)));
+ const ht=tracks.find(t=>t.id===state.hitterId),m=d(c.center,ht?predict(ht):prev.center)/unit;
+ const local=app(c.signature,prev.signature), displacement=d(c.center,prev.center)/unit;
+ const continuous=dt<=.12&&displacement<.32&&local<.30;
+ const rival=tracks.some(r=>r.id!==state.hitterId&&d(c.center,predict(r))<unit*.38&&app(c.signature,r.signature)+.07<Math.min(best,local));
+ const why=[];if(rival)why.push('rival evidence');if(!continuous&&(visual>.42||best>.31))why.push('appearance');if(c.scale/unit<.45||c.scale/unit>2.1)why.push('scale');if(!continuous&&m>Math.min(1.15,.38+dt*2.5))why.push('motion');
+ if(tr&&tr.id!==state.hitterId&&!(continuous&&!rival)&&!(m<.35&&best<.16))why.push('rival assignment');
+ if(why.length){failures.push(why.join('+'));continue;}
+ if(!tr&&dt>.10&&!continuous&&(best>.22||visual>.32)){failures.push('reacquisition appearance');continue;}
+ ranked.push({c,score:m+2*Math.min(best,local+.05),visual,best});}
+ ranked.sort((a,b)=>a.score-b.score);
+ const pick=ranked[0]&&(!ranked[1]||ranked[1].score-ranked[0].score>=.25)?ranked[0]:null;
+ for(const c of candidates){let tr=assigned.get(c);
+ if(anchor&&pick?.c===c){const ht=tracks.find(t=>t.id===state.hitterId);if(tr&&tr!==ht)tracks.splice(tracks.indexOf(tr),1);tr=ht;}
+ if(anchor&&pick?.c!==c&&d(c.center,prev.center)<unit*.85)continue;if(!tr){if(pick?.c===c&&anchor){tr=tracks.find(t=>t.id===state.hitterId);}if(!tr){tr={id:(state.nextTrackId=(state.nextTrackId||0)+1),center:c.center,scale:c.scale,signature:c.signature,time,vx:0,vy:0};tracks.push(tr);}}
+ if(anchor&&tr.id===state.hitterId&&pick?.c!==c)continue;
+ const dt=Math.max(.001,time-tr.time),limit=3*Math.max(.008,tr.scale),clamp=v=>Math.max(-limit,Math.min(limit,v));
+ if(time>tr.time){tr.vx=.5*tr.vx+.5*clamp((c.center.x-tr.center.x)/dt);tr.vy=.5*tr.vy+.5*clamp((c.center.y-tr.center.y)/dt);}
+ tr.center=c.center;tr.scale=c.scale;tr.time=time;tr.signature=c.signature;assigned.set(c,tr);}
+ state.tracks=tracks.filter(t=>t.id===state.hitterId||time-t.time<.65);state.rivals=state.tracks.filter(t=>t.id!==state.hitterId&&t!==assigned.get(pick?.c));
+ if(!pick)return reject(ranked.length?'ambiguous candidates':failures.join('; ')||'no eligible candidate');
+ const c=pick.c;if(!anchor){state.anchor=c;state.hitterId=assigned.get(c).id;refs.push(c);}else if(pick.visual<.16&&refs.length<6&&refs.every(r=>app(c.signature,r.signature)>.035))refs.push(c);
+ if(c.lm&&prev?.lm&&time-state.time<=.10){const dt=time-state.time;const edges=[[11,13],[13,15],[12,14],[14,16],[23,25],[25,27],[24,26],[26,28]];const lm=c.lm.map(p=>({...p}));for(const [a,b] of edges){const old=prev.lm[b],q=lm[b],parent=lm[a];if(!old||!q||!parent)continue;const jump=d(q,old)/unit, length=d(q,parent)/unit;if(length>2.0||(jump>Math.max(.8,dt*15)&&length>1.15))q.visibility=0;}c.lm=lm;}
+ state.previous=c;state.time=time;state.accepted++;state.reason='accepted';return c;
+}
+
+function hitiqPaintDiagnostic(ctx,video,frame){
+ const w=ctx.canvas.width,h=ctx.canvas.height;ctx.drawImage(video,0,0,w,h);
+ const poses=frame?.poses||[];let visible=0;
+ const edges=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[27,31],[28,32]];
+ const valid=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=0&&p.x<=1&&p.y>=0&&p.y<=1&&(p.visibility??1)>=.5;
+ for(const pose of poses){ctx.strokeStyle=frame?.recovered?'#ffcc44':'#00ff88';ctx.lineWidth=Math.max(2,w/320);for(const [a,b] of edges){const p=pose[a],q=pose[b];if(!valid(p)||!valid(q)||(p.visibility??1)<.5||(q.visibility??1)<.5)continue;ctx.beginPath();ctx.moveTo(p.x*w,p.y*h);ctx.lineTo(q.x*w,q.y*h);ctx.stroke();}for(const p of pose){if(!valid(p))continue;visible++;ctx.fillStyle=!frame?.recovered&&(p.visibility??1)>=.5?'#00ff88':'#ffcc44';ctx.beginPath();ctx.arc(p.x*w,p.y*h,Math.max(4,w/180),0,Math.PI*2);ctx.fill();}}
+return visible;
+}
+function hitiqRecoverDiagnostic(history){
+ let recovered=0;
+ const center=p=>[11,12,23,24].reduce((v,j)=>({x:v.x+p[j].x/4,y:v.y+p[j].y/4}),{x:0,y:0});
+ const scale=p=>Math.hypot((p[11].x+p[12].x-p[23].x-p[24].x)/2,(p[11].y+p[12].y-p[23].y-p[24].y)/2);
+ const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+ for(let i=1;i<history.length-1;i++){
+ if(history[i].poses.length)continue;
+ let j=i;while(j<history.length&&!history[j].poses.length)j++;
+ const a=history[i-1],b=history[j];
+ if(!b||j-i>6||a.recovered||b.recovered||a.poses.length!==1||b.poses.length!==1){i=j-1;continue;}
+ const x=center(a.poses[0]),y=center(b.poses[0]),u=(scale(a.poses[0])+scale(b.poses[0]))/2;
+ if(u<.008||dist(x,y)>u*.8){i=j-1;continue;}
+ for(let k=i;k<j;k++){const f=history[k];if(f.reason!=='identity gate')continue;
+ const q=(f.t-a.t)/(b.t-a.t),expected={x:x.x+(y.x-x.x)*q,y:x.y+(y.y-x.y)*q};
+ const ranked=(f.raw||[]).filter(p=>p.length===33&&[11,12,23,24].every(n=>p[n].visibility>=.5)).map(p=>({p,d:dist(center(p),expected)/u,r:scale(p)/u})).filter(v=>v.r>.65&&v.r<1.5).sort((a,b)=>a.d-b.d);
+ if(ranked[0]?.d<.22&&(!ranked[1]||ranked[1].d-ranked[0].d>.5)){f.poses=[ranked[0].p];f.recovered=true;recovered++;}}
+ i=j-1;
+ }return recovered;
+}
+
 const KEY='hitiq_v1_data';
 const DRILL_FAV_KEY='hitiq_drill_favorites_v1';
 const VIDEO_DB='hitiq_video_library_v1';
 const VIDEO_STORE='videos';
+const automaticallyScannedVideos=new Set();
+let pendingAutomaticAnalysis=null;
+const SWING_ANALYSIS_VERSION=1862;
 const today=()=>new Date().toISOString().slice(0,10);
 let data=JSON.parse(localStorage.getItem(KEY)||'null')||{players:[{id:'p1',name:'My Player',team:'',sport:'Both',role:'Player'}],sessions:[],isPro:false,aiUsed:0,aiMonth:new Date().toISOString().slice(0,7),drillFavorites:[]};
 let currentAngle='Side', pendingVideo=null, previewUrls=[], editingPlayerId=null, selectedPlayerId=null;
 let videoDbPromise=null, savedVideoUrls=[];
 function openVideoDb(){if(!('indexedDB' in window))return Promise.reject(new Error('This browser does not support local video storage.'));if(videoDbPromise)return videoDbPromise;videoDbPromise=new Promise((resolve,reject)=>{const req=indexedDB.open(VIDEO_DB,1);req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains(VIDEO_STORE))db.createObjectStore(VIDEO_STORE,{keyPath:'id'});};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||new Error('Could not open video storage.'));});return videoDbPromise}
-function storeVideo(id,file){return openVideoDb().then(db=>new Promise((resolve,reject)=>{const tx=db.transaction(VIDEO_STORE,'readwrite');tx.objectStore(VIDEO_STORE).put({id,name:file.name||'Swing video',type:file.type||'video/mp4',size:file.size||0,blob:file,savedAt:new Date().toISOString()});tx.oncomplete=()=>resolve(true);tx.onerror=()=>reject(tx.error||new Error('Could not save video.'));tx.onabort=()=>reject(tx.error||new Error('Video save was cancelled.'));}));}
-function getStoredVideo(id){return openVideoDb().then(db=>new Promise((resolve,reject)=>{const req=db.transaction(VIDEO_STORE,'readonly').objectStore(VIDEO_STORE).get(id);req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error||new Error('Could not load saved video.'));}));}
+function writeStoredVideo(record){
+ return openVideoDb().then(db=>new Promise((resolve,reject)=>{
+  const tx=db.transaction(VIDEO_STORE,'readwrite');
+  const request=tx.objectStore(VIDEO_STORE).put(record);
+  tx.oncomplete=()=>resolve(true);
+  tx.onabort=()=>reject(request.error||tx.error||new Error('Video save was cancelled.'));
+ }));
+}
+async function storeVideo(id,file){
+ const info={id,name:file.name||'Swing video',type:file.type||'video/mp4',size:file.size||0,savedAt:new Date().toISOString()};
+ try{return await writeStoredVideo({...info,blob:file});}
+ catch(error){
+  if(error.name!=='UnknownError'||!/blob|file data/i.test(error.message))throw error;
+  return writeStoredVideo({...info,bytes:await file.arrayBuffer()});
+ }
+}
+function getStoredVideo(id){
+ return openVideoDb().then(db=>new Promise((resolve,reject)=>{
+  const req=db.transaction(VIDEO_STORE,'readonly').objectStore(VIDEO_STORE).get(id);
+  req.onsuccess=()=>{
+   const record=req.result;
+   if(record&&!record.blob&&record.bytes)record.blob=new Blob([record.bytes],{type:record.type});
+   resolve(record||null);
+  };
+  req.onerror=()=>reject(req.error||new Error('Could not load saved video.'));
+ }));
+}
 async function attachSavedVideos(root){
  savedVideoUrls.forEach(URL.revokeObjectURL);savedVideoUrls=[];
+ let firstUnscanned=null;
  for(const holder of root.querySelectorAll('[data-session-id]')){
   const sessionId=holder.dataset.sessionId;
   const session=data.sessions.find(s=>String(s.id)===String(sessionId));
   if(!session)continue;
   let record=null;
   if(session.videoId){try{record=await getStoredVideo(session.videoId)}catch(e){}}
+  if(!holder.isConnected)continue;
   holder.innerHTML='';
   if(record){
    const url=URL.createObjectURL(record.blob);savedVideoUrls.push(url);
-   const video=document.createElement('video');video.controls=false;video.playsInline=true;video.setAttribute('aria-label','Swing review video. Use the HITIQ play and pause button above.');video.preload='metadata';video.src=url;video.style.cssText='width:100%;max-width:100%;max-height:calc(100vh - 290px);object-fit:contain;border-radius:12px;background:#111;display:block';video.id='session-video-player-'+String(sessionId);
+   const video=document.createElement('video');video.controls=false;video.playsInline=true;video.setAttribute('aria-label','Swing review video. Use the HITIQ play and pause button above.');video.preload=record.type==='video/quicktime'?'auto':'metadata';video.src=url;video.style.cssText='width:100%;max-width:100%;max-height:calc(100vh - 290px);object-fit:contain;border-radius:12px;background:#111;display:block';video.id='session-video-player-'+String(sessionId);
    const videoWrap=document.createElement('div');videoWrap.className='video-annotation-wrap';videoWrap.appendChild(video);
    const videoOverlay=document.createElement('canvas');videoOverlay.className='video-annotation-overlay';videoOverlay.setAttribute('aria-label','Drawing layer over session video');videoWrap.appendChild(videoOverlay);
    const savedSession=data.sessions.find(x=>String(x.id)===String(sessionId));if(savedSession&&!Array.isArray(savedSession.swingVideoOverlay))savedSession.swingVideoOverlay=[];
-   const overlayCtx=videoOverlay.getContext('2d');let overlayDrawing=false,overlayCurrent=null,aiMetricOverlay=null;
-   const resizeOverlay=()=>{const r=videoWrap.getBoundingClientRect();if(!r.width||!r.height)return;const w=Math.max(1,Math.round(r.width)),h=Math.max(1,Math.round(r.height));if(videoOverlay.width!==w||videoOverlay.height!==h){videoOverlay.width=w;videoOverlay.height=h;drawVideoOverlay();}};
-   const drawVideoOverlay=()=>{if(!overlayCtx)return;overlayCtx.clearRect(0,0,videoOverlay.width,videoOverlay.height);const W=videoOverlay.width,H=videoOverlay.height;const strokes=[...(savedSession?.swingVideoOverlay||[]),...(overlayCurrent?[overlayCurrent]:[])];strokes.forEach(st=>{if(!st.points||st.points.length<1)return;const pts=st.points.map(pt=>({x:pt.x*W,y:pt.y*H}));overlayCtx.save();overlayCtx.strokeStyle=st.color||'#35d07f';overlayCtx.fillStyle=st.color||'#35d07f';overlayCtx.lineWidth=Math.max(2,W/320);overlayCtx.lineCap='round';overlayCtx.lineJoin='round';overlayCtx.beginPath();overlayCtx.moveTo(pts[0].x,pts[0].y);if(['freehand','headPath','handPath'].includes(st.tool)){pts.slice(1).forEach(pt=>overlayCtx.lineTo(pt.x,pt.y));overlayCtx.stroke()}else if(pts.length>1){const end=pts[pts.length-1];if(st.tool==='circle'){const rx=Math.abs(end.x-pts[0].x)/2,ry=Math.abs(end.y-pts[0].y)/2,cx=(end.x+pts[0].x)/2,cy=(end.y+pts[0].y)/2;overlayCtx.beginPath();overlayCtx.ellipse(cx,cy,Math.max(1,rx),Math.max(1,ry),0,0,Math.PI*2);overlayCtx.stroke()}else{overlayCtx.lineTo(end.x,end.y);overlayCtx.stroke();if(st.tool==='arrow'){const a=Math.atan2(end.y-pts[0].y,end.x-pts[0].x),h=Math.max(9,W/35);overlayCtx.beginPath();overlayCtx.moveTo(end.x,end.y);overlayCtx.lineTo(end.x-h*Math.cos(a-Math.PI/6),end.y-h*Math.sin(a-Math.PI/6));overlayCtx.moveTo(end.x,end.y);overlayCtx.lineTo(end.x-h*Math.cos(a+Math.PI/6),end.y-h*Math.sin(a+Math.PI/6));overlayCtx.stroke()}}}overlayCtx.restore()});
-    if(aiMetricOverlay?.samples?.length){const st=aiMetricOverlay,now=Number(video.currentTime)||0,valid=st.samples.filter(f=>f&&Number.isFinite(f.t));if(valid.length&&now>=valid[0].t-0.08&&now<=valid[valid.length-1].t+0.08){const visible=valid.filter(f=>f.t<=now+0.035),seq=visible.length?visible:valid.filter(f=>f.t>=now).slice(0,1);const nearest=valid.reduce((best,f)=>Math.abs(f.t-now)<Math.abs(best.t-now)?f:best,valid[0]);const videoRect=video.getBoundingClientRect(),canvasRect=videoOverlay.getBoundingClientRect();const vw=video.videoWidth||videoRect.width,vh=video.videoHeight||videoRect.height;const fitScale=Math.min(videoRect.width/vw,videoRect.height/vh);const sx=W/Math.max(1,canvasRect.width),sy=H/Math.max(1,canvasRect.height);const imageW=vw*fitScale*sx,imageH=vh*fitScale*sy,imageX=((videoRect.left-canvasRect.left)+(videoRect.width-vw*fitScale)/2)*sx,imageY=((videoRect.top-canvasRect.top)+(videoRect.height-vh*fitScale)/2)*sy;const xy=p=>p?{x:imageX+p.x*imageW,y:imageY+p.y*imageH}:null;const d=(a,b)=>a&&b?Math.hypot(a.x-b.x,a.y-b.y):-1;const first=key=>valid.find(f=>f[key])?.[key]||null;const color=st.color||'#45a3ff';let pts=[],pathTimes=[],ref=null,label=st.label||'AI movement';
-      if(st.metricKey==='handPath'){const fs=seq.filter(f=>f.batTip),base=first('head'),feet=first('ank'),body=base&&feet?d(base,feet):0;const kept=[];for(const f of fs){const prev=kept[kept.length-1];if(!prev||((f.t-prev.t)<=0.16&&d(f.batTip,prev.batTip)<=0.06))kept.push(f)}pts=kept.map(f=>xy(f.batTip));pathTimes=kept.map(f=>f.t);const path=kept.slice(1).reduce((sum,f,i)=>sum+(f.t-kept[i].t<=0.16?d(f.batTip,kept[i].batTip):0),0);label='Estimated bat path (hand-based): '+(body>0?(path/body*100).toFixed(0)+'% body ht':'tracking estimate')+' · '+now.toFixed(2)+' s'}
-      else if(st.metricKey==='headDrift'){const base=first('head'),feet=first('ank'),body=base&&feet?d(base,feet):0;const shift=base&&nearest.head?d(base,nearest.head):0;const p=xy(nearest.head),q=xy(base);ref=q;pts=p?[p]:[];if(p&&q&&shift>0.002)pts=[q,p];label='Head drift: '+(body>0?(shift/body*100).toFixed(0)+'% body ht':'position')+' · '+now.toFixed(2)+' s'}
-      else if(st.metricKey==='lowerBody'){const base=first('ank'),head=first('head'),body=head&&base?d(head,base):0;const shift=base&&nearest.ank?d(base,nearest.ank):0;const kept=[];for(const f of seq.filter(f=>f.ank)){const prev=kept[kept.length-1];if(!prev||((f.t-prev.t)<=0.20&&d(f.ank,prev.ank)<=0.065))kept.push(f)}pts=kept.map(f=>xy(f.ank));ref=xy(base);label='Ankle shift: '+(body>0?(shift/body*100).toFixed(0)+'% body ht':'movement')+' · '+now.toFixed(2)+' s'}
-      else if(st.metricKey==='shoulderAngle'){const a=nearest.shL,b=nearest.shR;const p=xy(a),q=xy(b);if(p&&q&&d(a,b)>0.012)pts=[p,q];const tilt=a&&b?Math.atan2((b.y-a.y),(b.x-a.x))*180/Math.PI:NaN;label='Shoulder tilt: '+(Number.isFinite(tilt)?tilt.toFixed(0)+'°':'—')+' · '+now.toFixed(2)+' s'}
-      else if(st.metricKey==='hipAngle'){const a=nearest.hipL,b=nearest.hipR;const p=xy(a),q=xy(b);if(p&&q&&d(a,b)>0.012)pts=[p,q];const tilt=a&&b?Math.atan2((b.y-a.y),(b.x-a.x))*180/Math.PI:NaN;label='Hip tilt: '+(Number.isFinite(tilt)?tilt.toFixed(0)+'°':'—')+' · '+now.toFixed(2)+' s'}
-      else if(st.metricKey==='trunkLean'){const hip=nearest.hip,sh=nearest.sh;const p=xy(hip),q=xy(sh);const torsoLen=hip&&sh?d(hip,sh):0;if(p&&q&&torsoLen>0.045&&torsoLen<0.30)pts=[p,q];const lean=hip&&sh?Math.atan2(sh.x-hip.x,hip.y-sh.y)*180/Math.PI:NaN;label='Trunk lean: '+(Number.isFinite(lean)?lean.toFixed(0)+'° from vertical':'—')+' · '+now.toFixed(2)+' s'}
-      pts=pts.filter(Boolean);if(pts.length){overlayCtx.save();overlayCtx.strokeStyle=color;overlayCtx.fillStyle=color;overlayCtx.lineWidth=Math.max(3,W/260);overlayCtx.lineCap='round';overlayCtx.lineJoin='round';if(pts.length>1){if(st.metricKey==='handPath'){const runs=[];let run=[];for(let i=0;i<pts.length;i++){if(i===0||pathTimes[i]-pathTimes[i-1]<=0.20){run.push(pts[i])}else{if(run.length>1)runs.push(run);run=[pts[i]]}}if(run.length>1)runs.push(run);runs.forEach(path=>{overlayCtx.beginPath();overlayCtx.moveTo(path[0].x,path[0].y);if(path.length===2){overlayCtx.lineTo(path[1].x,path[1].y)}else{for(let i=1;i<path.length-1;i++){const mx=(path[i].x+path[i+1].x)/2,my=(path[i].y+path[i+1].y)/2;overlayCtx.quadraticCurveTo(path[i].x,path[i].y,mx,my)}const last=path[path.length-1];overlayCtx.quadraticCurveTo(path[path.length-2].x,path[path.length-2].y,last.x,last.y)}overlayCtx.stroke()})}else if(['headDrift','shoulderAngle','hipAngle','trunkLean'].includes(st.metricKey)){overlayCtx.beginPath();overlayCtx.moveTo(pts[0].x,pts[0].y);overlayCtx.lineTo(pts[1].x,pts[1].y);overlayCtx.stroke()}}pts.forEach((p,i)=>{if(st.metricKey==='lowerBody'){overlayCtx.beginPath();overlayCtx.arc(p.x,p.y,Math.max(3,W/125),0,Math.PI*2);overlayCtx.fill()}else if(['headDrift','shoulderAngle','hipAngle'].includes(st.metricKey)){overlayCtx.beginPath();overlayCtx.arc(p.x,p.y,Math.max(3,W/145),0,Math.PI*2);overlayCtx.fill()}else if(st.metricKey!=='trunkLean'&&st.metricKey!=='handPath'&&i===pts.length-1){overlayCtx.beginPath();overlayCtx.arc(p.x,p.y,Math.max(4,W/95),0,Math.PI*2);overlayCtx.fill()}});if(ref&&st.metricKey==='headDrift'){overlayCtx.beginPath();overlayCtx.arc(ref.x,ref.y,Math.max(4,W/100),0,Math.PI*2);overlayCtx.stroke()}const anchor=pts[pts.length-1];if(W>600){const x=Math.max(4,Math.min(W-230,anchor.x+8)),y=Math.max(20,anchor.y-8);overlayCtx.font=`bold ${Math.max(12,W/42)}px sans-serif`;const tw=overlayCtx.measureText(label).width;overlayCtx.fillStyle='rgba(5,10,18,.88)';overlayCtx.fillRect(x-4,y-Math.max(15,W/55),Math.min(tw+10,W-x),Math.max(20,W/45));overlayCtx.fillStyle=color;overlayCtx.fillText(label,x,y)}overlayCtx.restore()}}}
+   const metricStatus=document.createElement('div');metricStatus.setAttribute('role','status');metricStatus.style.cssText='font-size:12px;color:#b9d0e8;padding:4px 0';const overlayCtx=videoOverlay.getContext('2d');let overlayDrawing=false,overlayCurrent=null,aiMetricOverlay=null;let importedFrames=null;
+   let showBatTrail=true,batTrailToggle;
+   const imageRect=()=>{
+    const width=videoOverlay.width,height=videoOverlay.height;
+    const aspect=video.videoWidth&&video.videoHeight?video.videoWidth/video.videoHeight:width/Math.max(1,height);
+    const imageWidth=Math.min(width,height*aspect),imageHeight=Math.min(height,width/aspect);
+    return {x:(width-imageWidth)/2,y:(height-imageHeight)/2,width:imageWidth,height:imageHeight};
    };
-   const showMetric=(metricKey,frames)=>{const valid=frames.filter(f=>f&&Number.isFinite(f.t));if(!valid.length)return false;const distance=(a,b)=>a&&b?Math.hypot(a.x-b.x,a.y-b.y):-1;const firstValid=key=>valid.find(f=>f[key])?.[key]||null;const angleDelta=(v,b)=>{let d=v-b;while(d>180)d-=360;while(d< -180)d+=360;return Math.abs(d)};let target=valid[0],points=[],reference=null,color='#45a3ff',label='Estimated bat path';const firstW=firstValid('w'),firstHead=firstValid('head'),firstAnk=firstValid('ank');
-    if(metricKey==='handPath'){const fs=valid.filter(f=>f.batTip);points=fs.map(f=>f.batTip);target=fs[fs.length-1]||target;color='#45a3ff';label='Estimated bat path (hand-based)';}
+   let trailCache;
+   const savedBatTrail=()=>{
+    const source=savedSession?.swingTimingAI?.batTrail;
+    if(!source?.length)return null;
+    const estimate=currentPerformance(savedSession);
+    const savedContact=savedSession.swingTimingEvents?.contact;
+    const markedContact=savedContact==null||savedContact===''||savedSession.swingTimingAI?.estimated?.includes('contact')
+     ? undefined : Number(savedContact);
+    const contact=estimate?.contact??(markedContact>=source[0].t&&markedContact<=source.at(-1).t?markedContact:undefined);
+    const point=estimate?.contactPoint;
+    const aspect=video.videoWidth&&video.videoHeight?video.videoWidth/video.videoHeight:1;
+    const blurStart=estimate?.batBlurStart;
+    if(trailCache?.source===source&&trailCache.contact===contact&&trailCache.point===point&&trailCache.aspect===aspect&&trailCache.blurStart===blurStart){
+     return trailCache.trace;
+    }
+    const trace=HITIQBatTrail.throughContact(source,contact,aspect,point,blurStart,estimate?.cageView?0.14:undefined);
+    trailCache={source,contact,point,aspect,blurStart,trace};
+    return trace;
+   };
+   const resizeOverlay=()=>{const r=video.getBoundingClientRect();if(!r.width||!r.height)return;const w=Math.max(1,Math.round(r.width)),h=Math.max(1,Math.round(r.height));if(videoOverlay.width!==w||videoOverlay.height!==h){videoOverlay.width=w;videoOverlay.height=h;drawVideoOverlay();}};
+   const drawVideoOverlay=(mediaTime)=>{if(!overlayCtx)return;overlayCtx.clearRect(0,0,videoOverlay.width,videoOverlay.height);const W=videoOverlay.width,H=videoOverlay.height;
+    const now=typeof mediaTime==='number'?mediaTime:video.currentTime;
+    if(showBatTrail&&!aiMetricOverlay){
+     const trace=savedBatTrail();
+     if(trace)HITIQBatTrail.paint(overlayCtx,trace,now,imageRect());
+    }
+    const strokes=[...(savedSession?.swingVideoOverlay||[]),...(overlayCurrent?[overlayCurrent]:[])];strokes.forEach(st=>{if(!st.points||st.points.length<1)return;const pts=st.points.map(pt=>({x:pt.x*W,y:pt.y*H}));overlayCtx.save();overlayCtx.strokeStyle=st.color||'#35d07f';overlayCtx.fillStyle=st.color||'#35d07f';overlayCtx.lineWidth=Math.max(2,W/320);overlayCtx.lineCap='round';overlayCtx.lineJoin='round';overlayCtx.beginPath();overlayCtx.moveTo(pts[0].x,pts[0].y);if(['freehand','headPath','handPath'].includes(st.tool)){pts.slice(1).forEach(pt=>overlayCtx.lineTo(pt.x,pt.y));overlayCtx.stroke()}else if(pts.length>1){const end=pts[pts.length-1];if(st.tool==='circle'){const rx=Math.abs(end.x-pts[0].x)/2,ry=Math.abs(end.y-pts[0].y)/2,cx=(end.x+pts[0].x)/2,cy=(end.y+pts[0].y)/2;overlayCtx.beginPath();overlayCtx.ellipse(cx,cy,Math.max(1,rx),Math.max(1,ry),0,0,Math.PI*2);overlayCtx.stroke()}else{overlayCtx.lineTo(end.x,end.y);overlayCtx.stroke();if(st.tool==='arrow'){const a=Math.atan2(end.y-pts[0].y,end.x-pts[0].x),h=Math.max(9,W/35);overlayCtx.beginPath();overlayCtx.moveTo(end.x,end.y);overlayCtx.lineTo(end.x-h*Math.cos(a-Math.PI/6),end.y-h*Math.sin(a-Math.PI/6));overlayCtx.moveTo(end.x,end.y);overlayCtx.lineTo(end.x-h*Math.cos(a+Math.PI/6),end.y-h*Math.sin(a+Math.PI/6));overlayCtx.stroke()}}}overlayCtx.restore()});
+    if(aiMetricOverlay?.samples?.length){const st=aiMetricOverlay,valid=st.samples.filter(f=>f&&Number.isFinite(f.t)),visible=valid.filter(f=>f.t<=now+0.035),seq=visible;const nearest=valid.reduce((best,f)=>Math.abs(f.t-now)<Math.abs(best.t-now)?f:best,valid[0]);if(Math.abs(nearest.t-now)>0.05){metricStatus.textContent=st.label+' — no reliable tracking at this frame';return;}const rect=imageRect();const xy=p=>p?{x:rect.x+p.x*rect.width,y:rect.y+p.y*rect.height}:null;const d=(a,b)=>a&&b?Math.hypot(a.x-b.x,a.y-b.y):-1;const first=key=>valid.find(f=>f[key])?.[key]||null;const color=st.color||'#45a3ff';let pts=[],ref=null,label=st.label||'AI movement';
+      if(st.metricKey==='skeleton'){const edges=[['left_shoulder','right_shoulder'],['left_shoulder','left_elbow'],['left_elbow','left_wrist'],['right_shoulder','right_elbow'],['right_elbow','right_wrist'],['left_shoulder','left_hip'],['right_shoulder','right_hip'],['left_hip','right_hip'],['left_hip','left_knee'],['left_knee','left_ankle'],['right_hip','right_knee'],['right_knee','right_ankle']];overlayCtx.save();overlayCtx.strokeStyle='#35d07f';overlayCtx.fillStyle='#35d07f';overlayCtx.lineWidth=2;for(const [a,b] of edges){const p=xy(nearest.joints?.[a]),q=xy(nearest.joints?.[b]);if(p&&q){overlayCtx.beginPath();overlayCtx.moveTo(p.x,p.y);overlayCtx.lineTo(q.x,q.y);overlayCtx.stroke();}}for(const j of Object.values(nearest.joints||{})){const p=xy(j);overlayCtx.beginPath();overlayCtx.arc(p.x,p.y,3,0,Math.PI*2);overlayCtx.fill();}overlayCtx.restore();metricStatus.textContent='Imported RTMPose skeleton';return;}else if(st.metricKey==='handPath'){const segment=[];for(const f of seq){if(!f.w){segment.length=0;continue}const last=segment.at(-1);if(last&&(f.t-last.t>0.07||d(f.w,last.w)>0.12))segment.length=0;segment.push(f)}pts=segment.map(f=>xy(f.w));label='Hand path · follow movement'}
+      else if(st.metricKey==='headDrift'){const base=first('head');const p=xy(nearest.head);ref=xy(base);pts=p?[p]:[];label='Head position · '+now.toFixed(2)+' s'}
+      else if(st.metricKey==='lowerBody'){pts=[xy(nearest.ankL),xy(nearest.ankR)].filter(Boolean);label='Ankle movement · '+now.toFixed(2)+' s'}
+      else if(st.metricKey==='shoulderAngle'){const p=xy(nearest.shL),q=xy(nearest.shR);pts=p&&q?[p,q]:[];label='Shoulder line · '+now.toFixed(2)+' s'}
+      else if(st.metricKey==='hipAngle'){const p=xy(nearest.hipL),q=xy(nearest.hipR);pts=p&&q?[p,q]:[];label='Hip line · '+now.toFixed(2)+' s'}
+      else if(st.metricKey==='trunkLean'){const p=xy(nearest.hip),q=xy(nearest.sh);pts=p&&q?[p,q]:[];label='Trunk lean · '+now.toFixed(2)+' s'}
+      pts=pts.filter(Boolean);if(pts.length){overlayCtx.save();overlayCtx.strokeStyle=color;overlayCtx.fillStyle=color;overlayCtx.lineWidth=Math.max(3,W/260);overlayCtx.lineCap='round';overlayCtx.lineJoin='round';if(pts.length>1&&st.metricKey!=='lowerBody'){overlayCtx.beginPath();overlayCtx.moveTo(pts[0].x,pts[0].y);if(st.metricKey==='handPath'){for(let i=1;i<pts.length-1;i++)overlayCtx.quadraticCurveTo(pts[i].x,pts[i].y,(pts[i].x+pts[i+1].x)/2,(pts[i].y+pts[i+1].y)/2);overlayCtx.lineTo(pts.at(-1).x,pts.at(-1).y)}else pts.slice(1).forEach(p=>overlayCtx.lineTo(p.x,p.y));overlayCtx.stroke()}pts.forEach((p,i)=>{if(st.metricKey!=='handPath'){overlayCtx.beginPath();overlayCtx.arc(p.x,p.y,Math.max(2,W/220),0,Math.PI*2);overlayCtx.fill()}});if(ref){overlayCtx.beginPath();overlayCtx.arc(ref.x,ref.y,Math.max(3,W/180),0,Math.PI*2);overlayCtx.stroke()}metricStatus.textContent=label;overlayCtx.restore()}}
+   };
+   const showMetric=(metricKey,frames)=>{const valid=frames.filter(f=>f&&Number.isFinite(f.t));if(!valid.length)return false;const distance=(a,b)=>a&&b?Math.hypot(a.x-b.x,a.y-b.y):-1;const firstValid=key=>valid.find(f=>f[key])?.[key]||null;const angleDelta=(v,b)=>{let d=v-b;while(d>180)d-=360;while(d< -180)d+=360;return Math.abs(d)};let target=valid[0],points=[],reference=null,color='#45a3ff',label='Hand path';const firstW=firstValid('w'),firstHead=firstValid('head'),firstAnk=firstValid('ank');
+    if(metricKey==='handPath'){const fs=valid.filter(f=>f.w);points=fs.map(f=>f.w);target=fs[fs.length-1]||target;color='#45a3ff';label='Hand path';}
     else if(metricKey==='headDrift'){const fs=valid.filter(f=>f.head&&firstHead);target=fs.reduce((b,f)=>distance(f.head,firstHead)>distance(b.head,firstHead)?f:b,fs[0]||target);points=target.head?[target.head]:[];reference=firstHead;color='#35d07f';label='Head drift';}
     else if(metricKey==='lowerBody'){const fs=valid.filter(f=>f.ank);target=fs.reduce((b,f)=>distance(f.ank,firstAnk)>distance(b.ank,firstAnk)?f:b,fs[0]||target);points=fs.map(f=>f.ank);reference=firstAnk;color='#ffd447';label='Ankle movement';}
     else if(metricKey==='shoulderAngle'){const fs=valid.filter(f=>f.shL&&f.shR&&Number.isFinite(f.shoulderAngle));target=fs.reduce((b,f)=>angleDelta(f.shoulderAngle,fs[0]?.shoulderAngle??f.shoulderAngle)>angleDelta(b.shoulderAngle,fs[0]?.shoulderAngle??b.shoulderAngle)?f:b,fs[0]||target);points=[target.shL,target.shR];color='#48d9e8';label='Shoulder line';}
     else if(metricKey==='hipAngle'){const fs=valid.filter(f=>f.hipL&&f.hipR&&Number.isFinite(f.hipAngle));target=fs.reduce((b,f)=>angleDelta(f.hipAngle,fs[0]?.hipAngle??f.hipAngle)>angleDelta(b.hipAngle,fs[0]?.hipAngle??b.hipAngle)?f:b,fs[0]||target);points=[target.hipL,target.hipR];color='#ff9e4a';label='Hip line';}
     else if(metricKey==='trunkLean'){const fs=valid.filter(f=>f.hip&&f.sh&&Number.isFinite(f.trunkAngle));const vals=fs.map(f=>f.trunkAngle);const lo=Math.min(...vals),hi=Math.max(...vals),mid=(lo+hi)/2;target=fs.reduce((b,f)=>Math.abs(f.trunkAngle-mid)>Math.abs(b.trunkAngle-mid)?f:b,fs[0]||target);points=[target.hip,target.sh];color='#d78bff';label='Trunk lean';}
-    points=points.filter(Boolean);if(!points.length)return false;aiMetricOverlay={kind:'aiMetric',metricKey,samples:valid,color,label};video.pause();try{video.currentTime=target.t}catch(e){}drawVideoOverlay();return true;};
-   window._hitiqVideoControllers=window._hitiqVideoControllers||{};window._hitiqVideoControllers[String(sessionId)]={video,showMetric};
-   video.addEventListener('timeupdate',drawVideoOverlay);let metricAnimationFrame=0;const animateMetricOverlay=()=>{if(video.paused||!aiMetricOverlay){metricAnimationFrame=0;return}drawVideoOverlay();metricAnimationFrame=requestAnimationFrame(animateMetricOverlay)};video.addEventListener('play',()=>{if(aiMetricOverlay&&!metricAnimationFrame)metricAnimationFrame=requestAnimationFrame(animateMetricOverlay)});video.addEventListener('seeked',drawVideoOverlay);video.addEventListener('pause',()=>{if(metricAnimationFrame){cancelAnimationFrame(metricAnimationFrame);metricAnimationFrame=0}drawVideoOverlay()});
+    points=points.filter(Boolean);if(!points.length)return false;aiMetricOverlay={kind:'aiMetric',metricKey,samples:valid,color,label};hitiqClearPlaybackStops(video);metricStatus.textContent=label;updateBatTrailToggle();drawVideoOverlay();return true;};
+   const updateBatTrailToggle=()=>{
+    if(!batTrailToggle)return;
+    const trace=savedBatTrail();
+    const available=Boolean(trace&&(trace.points.length>1||trace.contact));
+    const selected=available&&showBatTrail&&!aiMetricOverlay;
+    batTrailToggle.disabled=!available;
+    batTrailToggle.textContent=selected?'Hide bat trail':'Show bat trail';
+    batTrailToggle.title=available?'Toggle the tracked barrel trail':'Analyze the swing to generate a bat trail';
+    batTrailToggle.setAttribute('aria-pressed',String(selected));
+    if(selected)metricStatus.textContent=trace.bridge?'Barrel path · lighter section estimated through blur'
+     :trace.contact?'Barrel path · ring marks contact':'Barrel path';
+    else if(metricStatus.textContent.startsWith('Barrel path'))metricStatus.textContent='';
+   };
+   const setBatTrail=(visible,redraw=true)=>{
+    showBatTrail=visible;
+    updateBatTrailToggle();
+    if(redraw)drawVideoOverlay();
+   };
+   window._hitiqVideoControllers=window._hitiqVideoControllers||{};
+   window._hitiqVideoControllers[String(sessionId)]={video,showMetric,setBatTrail,isBatTrailVisible:()=>showBatTrail};
+   let overlayLoop=null;
+   const hasFrameCallback=typeof video.requestVideoFrameCallback==='function';
+   const stopOverlayLoop=()=>{
+    if(overlayLoop===null)return;
+    if(hasFrameCallback)video.cancelVideoFrameCallback(overlayLoop);
+    else cancelAnimationFrame(overlayLoop);
+    overlayLoop=null;
+   };
+   const tickOverlay=(_time,frame)=>{
+    overlayLoop=null;
+    if(!video.isConnected)return;
+    if(!video.seeking&&(aiMetricOverlay||(showBatTrail&&savedBatTrail())))drawVideoOverlay(frame?.mediaTime);
+    if(!video.paused&&!video.ended)queueOverlay();
+   };
+   const queueOverlay=()=>{
+    if(overlayLoop!==null)return;
+    overlayLoop=hasFrameCallback?video.requestVideoFrameCallback(tickOverlay):requestAnimationFrame(tickOverlay);
+   };
+   video.addEventListener('play',queueOverlay);
+   video.addEventListener('timeupdate',()=>{if(!hasFrameCallback&&!video.seeking)drawVideoOverlay();});
+   for(const event of ['seeked','loadeddata','pause','ended']){
+    video.addEventListener(event,()=>{if(video.paused||video.ended)stopOverlayLoop();if(!video.seeking)drawVideoOverlay();});
+   }
    const overlayPoint=e=>{const r=videoOverlay.getBoundingClientRect();return{x:Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),y:Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))}};
    videoOverlay.addEventListener('pointerdown',e=>{if(!videoOverlay.classList.contains('drawing'))return;e.preventDefault();video.pause();videoOverlay.setPointerCapture?.(e.pointerId);overlayDrawing=true;overlayCurrent={tool:document.getElementById('video-annotation-tool-'+String(sessionId))?.value||'line',markType:document.getElementById('video-annotation-label-'+String(sessionId))?.value||'Other observation',color:document.getElementById('video-annotation-color-'+String(sessionId))?.value||'#35d07f',time:Number(video.currentTime)||0,points:[overlayPoint(e)]};drawVideoOverlay()});
    videoOverlay.addEventListener('pointermove',e=>{if(!overlayDrawing||!overlayCurrent)return;e.preventDefault();overlayCurrent.points.push(overlayPoint(e));drawVideoOverlay()});
    const finishOverlay=()=>{if(!overlayDrawing||!overlayCurrent)return;overlayDrawing=false;if(overlayCurrent.points.length>1){savedSession.swingVideoOverlay.push(overlayCurrent);persistSwingAnnotationData();}overlayCurrent=null;drawVideoOverlay()};videoOverlay.addEventListener('pointerup',finishOverlay);videoOverlay.addEventListener('pointercancel',finishOverlay);
-   video.addEventListener('loadedmetadata',resizeOverlay);window.addEventListener('resize',resizeOverlay);
+   video.addEventListener('loadedmetadata',resizeOverlay);
+   if(typeof ResizeObserver==='function')new ResizeObserver(resizeOverlay).observe(video);
+   else window.addEventListener('resize',resizeOverlay);
    const info=document.createElement('small');info.textContent=`${record.name} · ${(record.size/1024/1024).toFixed(1)} MB`;
    const reviewTools=document.createElement('div');reviewTools.className='video-review-tools';
-   const playPauseBtn=toolButton('▶ Play video','Play or pause the video without Safari’s on-video controls',()=>{if(video.paused){video.play().catch(()=>{});}else{video.pause();}});playPauseBtn.classList.add('video-play-toggle');video.addEventListener('play',()=>{playPauseBtn.textContent='Ⅱ Pause video';playPauseBtn.setAttribute('aria-label','Pause video');});video.addEventListener('pause',()=>{playPauseBtn.textContent='▶ Play video';playPauseBtn.setAttribute('aria-label','Play video');});video.addEventListener('ended',()=>{playPauseBtn.textContent='▶ Replay video';});
+   const playPauseBtn=toolButton('▶ Play video','Play or pause the video without Safari’s on-video controls',()=>{if(video.paused){hitiqClearPlaybackStops(video);video.play().catch(()=>{});}else{video.pause();}});playPauseBtn.classList.add('video-play-toggle');video.addEventListener('play',()=>{playPauseBtn.textContent='Ⅱ Pause video';playPauseBtn.setAttribute('aria-label','Pause video');});video.addEventListener('pause',()=>{playPauseBtn.textContent='▶ Play video';playPauseBtn.setAttribute('aria-label','Play video');});video.addEventListener('ended',()=>{playPauseBtn.textContent='▶ Replay video';});
    const timeReadout=document.createElement('span');timeReadout.className='video-time-readout';timeReadout.textContent='0:00.00';timeReadout.setAttribute('aria-live','polite');
    const speedLabel=document.createElement('label');speedLabel.textContent='Speed';speedLabel.style.cssText='margin:0;display:flex;align-items:center;gap:5px;white-space:nowrap';
    const speed=document.createElement('select');speed.setAttribute('aria-label','Playback speed');speed.innerHTML='<option value="0.1">0.1× very slow</option><option value="0.25">0.25×</option><option value="0.5">0.5× slow</option><option value="0.75">0.75×</option><option value="1" selected>1× normal</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option>';speed.addEventListener('change',()=>{video.playbackRate=Number(speed.value)||1});speedLabel.appendChild(speed);
@@ -554,7 +763,7 @@ async function attachSavedVideos(root){
    const seek=(delta)=>{video.pause();if(Number.isFinite(video.duration))video.currentTime=Math.min(video.duration,Math.max(0,video.currentTime+delta))};
    const stepFrame=(direction)=>{const frame=1/30;video.pause();seek(frame*direction)};
    const updateTime=()=>{const t=Number(video.currentTime)||0;const mins=Math.floor(t/60);const secs=(t%60).toFixed(2).padStart(5,'0');timeReadout.textContent=`${mins}:${secs}`};
-   video.addEventListener('click',()=>{if(video.paused)video.play().catch(()=>{});else video.pause();});video.addEventListener('timeupdate',updateTime);video.addEventListener('loadedmetadata',updateTime);video.addEventListener('seeked',updateTime);
+   video.addEventListener('click',()=>{if(video.paused){hitiqClearPlaybackStops(video);video.play().catch(()=>{});}else video.pause();});video.addEventListener('timeupdate',updateTime);video.addEventListener('loadedmetadata',updateTime);video.addEventListener('seeked',updateTime);
    reviewTools.appendChild(playPauseBtn);reviewTools.appendChild(timeReadout);
    reviewTools.appendChild(toolButton('−1 sec','Go back one second',()=>seek(-1)));
    reviewTools.appendChild(toolButton('−0.1 sec','Go back one tenth of a second',()=>seek(-0.1)));
@@ -584,7 +793,7 @@ async function attachSavedVideos(root){
    const compareDetails=document.createElement('details');compareDetails.className='video-compare-details';const compareSummary=document.createElement('summary');compareSummary.textContent='Side-by-side comparison';compareDetails.appendChild(compareSummary);const comparePanel=document.createElement('div');comparePanel.className='frame-compare-panel';compareDetails.appendChild(comparePanel);let timingPanel=holder.closest('.session-card')?.querySelector('.session-timing-summary');
    const reviewWorkspace=document.createElement('div');reviewWorkspace.className='session-review-workspace';
    const videoColumn=document.createElement('div');videoColumn.className='session-review-video-column';
-   videoColumn.append(reviewTools,videoWrap,info);
+   const importPanel=document.createElement('details');const importTitle=document.createElement('summary');importTitle.textContent='V1.85.1 experimental imported AI tracking';importPanel.append(importTitle);const poseReportInput=document.createElement('input');poseReportInput.type='file';poseReportInput.accept='.json';poseReportInput.setAttribute('aria-label','Import Stage 4 RTMPose masked JSON');const label=document.createElement('label');label.textContent='Import rtmpose_masked.json (original benchmark clip only)';label.append(poseReportInput);importPanel.append(label);poseReportInput.onchange=async()=>{try{importedFrames=await HITIQPoseImport.load(poseReportInput.files[0],record.blob,video.videoWidth,video.videoHeight);aiMetricOverlay={metricKey:'skeleton',samples:importedFrames,label:'Imported RTMPose skeleton'};updateBatTrailToggle();drawVideoOverlay();}catch(e){importedFrames=null;aiMetricOverlay=null;updateBatTrailToggle();drawVideoOverlay();metricStatus.textContent=e.message;}};for(const [k,n] of [['skeleton','Skeleton'],['headDrift','Head drift'],['lowerBody','Lower body'],['shoulderAngle','Shoulders'],['hipAngle','Hips'],['trunkLean','Trunk lean'],['handPath','Hand path']]){importPanel.append(toolButton(n,'Show imported frame-synchronized '+n,()=>{if(!importedFrames){metricStatus.textContent='Import the masked RTMPose report first';return;}aiMetricOverlay={metricKey:k,samples:importedFrames,label:n,color:'#35d07f'};hitiqClearPlaybackStops(video);updateBatTrailToggle();drawVideoOverlay();}));}videoColumn.append(reviewTools,videoWrap,metricStatus,info,importPanel);
    reviewWorkspace.append(videoColumn);holder.append(reviewWorkspace);
    const videoDetails=holder.closest('.session-video-details');
    if(!timingPanel){timingPanel=document.createElement('div');timingPanel.className='session-timing-summary';timingPanel.innerHTML='<strong>SWING PHASE TIMING</strong><p class="review-help">Timing controls will appear here.</p>'}
@@ -602,8 +811,7 @@ async function attachSavedVideos(root){
     const back1=byTitle('Go back one second'),backTenth=byTitle('Go back one tenth of a second'),frameBack=byTitle('Step back approximately one frame'),frameForward=byTitle('Step forward approximately one frame'),forwardTenth=byTitle('Go forward one tenth of a second'),forward1=byTitle('Go forward one second'),backHalf=byTitle('Go back half a second'),forwardHalf=byTitle('Go forward half a second'),freezeNode=byTitle('Pause and lock the currently displayed frame');
     const compareNode=byTitle('Save a still image from the current video time for side-by-side comparison');
     const seekBar=document.createElement('div');seekBar.className='video-seek-bar';
-    const speedMenu=menu('Playback Speed',[speedNode]);speedMenu.classList.add('compact-video-menu');
-    seekBar.append(back1,backTenth,frameBack,frameForward,forwardTenth,forward1,speedMenu);
+    seekBar.append(back1,backTenth,frameBack,frameForward,forwardTenth,forward1,speedNode);
     const drawOverlayBtn=toolButton('Draw on Video','Turn drawing on over the session video',()=>{const active=!videoOverlay.classList.contains('drawing');videoOverlay.classList.toggle('drawing',active);drawOverlayBtn.classList.toggle('freeze-active',active);if(active){video.pause();resizeOverlay()}});
     const clearOverlayBtn=toolButton('Clear Marks','Remove all saved overlay marks from this session',()=>{if(!savedSession)return;if(!confirm('Clear all marks drawn over the video for this session?'))return;savedSession.swingVideoOverlay=[];persistSwingAnnotationData();drawVideoOverlay()});
     const undoOverlayBtn=toolButton('Undo Mark','Remove the most recently saved mark drawn over the video',()=>{if(!savedSession||!Array.isArray(savedSession.swingVideoOverlay)||!savedSession.swingVideoOverlay.length)return;savedSession.swingVideoOverlay.pop();persistSwingAnnotationData();drawVideoOverlay()});
@@ -617,12 +825,22 @@ async function attachSavedVideos(root){
     videoAnnotationToolbar.innerHTML=`<div><label for="video-annotation-tool-${escapeHtml(String(sessionId))}">Drawing tool</label><select id="video-annotation-tool-${escapeHtml(String(sessionId))}"><option value="line">Line</option><option value="arrow">Arrow</option><option value="circle">Circle</option><option value="headPath">Head Path</option><option value="handPath">Hand Path</option></select></div><div><label for="video-annotation-label-${escapeHtml(String(sessionId))}">Mark type</label><select id="video-annotation-label-${escapeHtml(String(sessionId))}"><option>Head position</option><option>Positive movement</option><option>Potential concern</option><option>Shoulder line</option><option>Hip line</option><option>Hand path</option><option>Bat path estimate</option><option>Other observation</option></select></div><div><label for="video-annotation-color-${escapeHtml(String(sessionId))}">Color</label><select id="video-annotation-color-${escapeHtml(String(sessionId))}"><option value="#35d07f">Green</option><option value="#ff5c67">Red</option><option value="#ffd447">Yellow</option><option value="#45a3ff">Blue</option><option value="#ffffff">White</option></select></div>`;
     const drawingToolChoices=document.createElement('div');drawingToolChoices.className='drawing-tool-choices';
     const drawingToolSelect=videoAnnotationToolbar.querySelector('select[id^="video-annotation-tool-"]');
-    [['Line','line'],['Arrow','arrow'],['Circle','circle'],['Head Path','headPath'],['Bat Path Estimate','handPath']].forEach(([label,value])=>{const b=toolButton(label,'Select '+label+' drawing tool',()=>{drawingToolSelect.value=value;drawingToolChoices.querySelectorAll('button').forEach(x=>x.classList.toggle('selected-drawing-tool',x===b));});b.classList.add('drawing-tool-choice');drawingToolChoices.appendChild(b)});
+    [['Line','line'],['Arrow','arrow'],['Circle','circle'],['Head Path','headPath'],['Hand Path','handPath']].forEach(([label,value])=>{const b=toolButton(label,'Select '+label+' drawing tool',()=>{drawingToolSelect.value=value;drawingToolChoices.querySelectorAll('button').forEach(x=>x.classList.toggle('selected-drawing-tool',x===b));});b.classList.add('drawing-tool-choice');drawingToolChoices.appendChild(b)});
     drawingContent.append(drawingToolChoices,videoAnnotationToolbar);
     drawingDetails.append(drawingSummary,drawingContent);
     const finishDrawingBtn=toolButton('Finish Drawing','Stop drawing on the video',()=>{if(videoOverlay.classList.contains('drawing')){videoOverlay.classList.remove('drawing');drawOverlayBtn.classList.remove('freeze-active');}});
     const compareMenu=menu('Compare Phase',[phaseNode]);compareMenu.classList.add('compact-video-menu');
-    const viewMenu=menu('View',[expandBtn,fullBtn]);/* Keep View visible on desktop; compact-video-menu is hidden by desktop layout CSS. */
+    const viewMenu=menu('View',[expandBtn,fullBtn]);
+    batTrailToggle=toolButton('Show bat trail','Toggle the tracked barrel trail',()=>{
+     const visible=!showBatTrail||Boolean(aiMetricOverlay);
+     if(visible&&aiMetricOverlay){aiMetricOverlay=null;metricStatus.textContent='';}
+     setBatTrail(visible);
+    });
+    batTrailToggle.classList.add('bat-trail-toggle');
+    updateBatTrailToggle();
+    const utilityRow=document.createElement('div');
+    utilityRow.className='video-control-row video-utility-row';
+    utilityRow.append(viewMenu,batTrailToggle);
     if(window.matchMedia('(max-width:600px)').matches){
       /* Safari/mobile-only structure; desktop keeps the original Version 31 DOM below. */
       const actionRow=document.createElement('div');actionRow.className='video-control-row video-primary-controls';
@@ -642,7 +860,6 @@ async function attachSavedVideos(root){
       const stepDetails=document.createElement('details');stepDetails.className='video-mobile-group video-mobile-step-details';
       const stepSummary=document.createElement('summary');stepSummary.textContent='Frame Step & Playback Speed';
       const stepContent=document.createElement('div');stepContent.className='video-mobile-group-content video-mobile-step-content';stepContent.appendChild(seekBar);stepDetails.append(stepSummary,stepContent);stepRow.appendChild(stepDetails);
-      const utilityRow=document.createElement('div');utilityRow.className='video-control-row video-utility-row';utilityRow.appendChild(viewMenu);
       reviewTools.replaceChildren(actionRow,timingDetails,drawingRow,drawingMore,timelineRow,stepRow,utilityRow);
     }else{
       const actionRow=document.createElement('div');actionRow.className='video-control-row video-primary-controls';
@@ -651,7 +868,6 @@ async function attachSavedVideos(root){
       drawingRow.append(drawingDetails,drawOverlayBtn,finishDrawingBtn,undoOverlayBtn,clearOverlayBtn);
       const timelineRow=document.createElement('div');timelineRow.className='video-control-row video-timeline-row';timelineRow.appendChild(scrubNode);
       const stepRow=document.createElement('div');stepRow.className='video-control-row video-step-row';stepRow.appendChild(seekBar);
-      const utilityRow=document.createElement('div');utilityRow.className='video-control-row video-utility-row';utilityRow.appendChild(viewMenu);
       reviewTools.replaceChildren(actionRow,drawingRow,timelineRow,stepRow,utilityRow);
     }
     const reviewHelp=document.createElement('p');reviewHelp.className='video-review-help';reviewHelp.textContent='Use the compact controls above the video. Drawing tools and playback speed are grouped into dropdowns; comparison stays in its own panel.';reviewHelp.style.cssText='display:block;width:100%;box-sizing:border-box;margin:14px 0 0;padding:10px 12px;border-top:1px solid var(--line);font-size:12px;line-height:1.45;color:var(--muted);';
@@ -662,6 +878,16 @@ async function attachSavedVideos(root){
    input.addEventListener('change',async()=>{const file=input.files&&input.files[0];if(!file)return;await replaceSessionVideo(session,file,holder);});
    replaceLabel.appendChild(input);actions.append(exportBtn,replaceLabel);
    renderSavedAnnotations(sessionId);renderSwingTiming(sessionId);
+   const analyzeButton=holder.closest('.session-card')?.querySelector('.analyze-swing');
+   if(analyzeButton){
+    analyzeButton.addEventListener('click',()=>{
+     if(window._hitiqAiScanning?.has(String(sessionId)))stopAISwingPhaseScan(sessionId);
+     else runAISwingPhaseScan(sessionId,{analysisBlob:record.blob,scope:'video'});
+    });
+    updateAnalysisStatus(session);
+   }
+   if(!firstUnscanned&&needsAutomaticAnalysis(session))firstUnscanned={session,video,blob:record.blob};
+   video.addEventListener('play',()=>queueAutomaticAnalysis(session,video,record.blob),{once:true});
    holder.after(actions);
    const card=holder.closest('.session-card');
    const reviewBlock=card?.querySelector('.swing-review-entries');
@@ -696,6 +922,30 @@ async function attachSavedVideos(root){
    label.appendChild(input);holder.append(msg,label);
   }
  }
+ if(firstUnscanned)queueAutomaticAnalysis(firstUnscanned.session,firstUnscanned.video,firstUnscanned.blob);
+}
+function needsAutomaticAnalysis(session){
+ return !automaticallyScannedVideos.has(String(session.id))&&!currentPerformance(session)&&
+  session.swingTimingAI?.analysisVersion!==SWING_ANALYSIS_VERSION;
+}
+function queueAutomaticAnalysis(session,video,blob){
+ const eligible=()=>video.isConnected&&!document.hidden&&!document.getElementById('page-history').classList.contains('hidden')&&
+  needsAutomaticAnalysis(session);
+ const start=()=>{
+  if(!eligible()||!Number.isFinite(video.duration)||video.duration<=0||video.duration>8)return;
+  if(window._hitiqAiScanning?.size){
+   pendingAutomaticAnalysis={session,video,blob};
+   return;
+  }
+  automaticallyScannedVideos.add(String(session.id));
+  void runAISwingPhaseScan(session.id,{analysisBlob:blob,scope:'video'});
+ };
+ // History can be rebuilt by the save and navigation events in the same tick.
+ setTimeout(()=>{
+  if(!eligible())return;
+  if(video.readyState>=1)start();
+  else video.addEventListener('loadedmetadata',start,{once:true});
+ },220);
 }
 function captureCompareFrame(session,video,phase,panel){
  if(video.readyState<2||!Number.isFinite(video.currentTime)){alert('Wait until the video is ready, then pause at the moment you want to capture.');return}
@@ -718,6 +968,12 @@ async function replaceSessionVideo(session,file,holder){
   const videoId=session.videoId||('v_'+session.id);
   await storeVideo(videoId,file);
   session.videoId=videoId;session.videoName=file.name||'Swing video';session.videoSize=file.size||0;
+  session.videoRevision=(session.videoRevision||0)+1;
+  automaticallyScannedVideos.delete(String(session.id));
+  if(session.swingTimingAI){
+   delete session.swingTimingAI.batTrail;
+   delete session.swingTimingAI.performance;
+  }
   save();
   alert('Video attached to this session on this device.');
  }catch(err){alert('Could not save the video on this device. Check available storage and try again.');}
@@ -805,11 +1061,30 @@ function openSessionEditor(id){
  panel.hidden=false;
  panel.innerHTML=`<div class="row"><div class="field"><label for="edit-name-${escapeHtml(String(id))}">Session name</label><input id="edit-name-${escapeHtml(String(id))}" value="${escapeHtml(s.name||'Hitting session')}" maxlength="120"></div><div class="field"><label for="edit-tags-${escapeHtml(String(id))}">Tags (comma-separated)</label><input id="edit-tags-${escapeHtml(String(id))}" value="${escapeHtml(Array.isArray(s.tags)?s.tags.join(', '):(s.tags||''))}" placeholder="e.g. tee work, timing, game prep"></div></div><div class="field"><label for="edit-notes-${escapeHtml(String(id))}">Coach/player notes</label><textarea id="edit-notes-${escapeHtml(String(id))}" rows="3" maxlength="3000">${escapeHtml(s.notes||'')}</textarea></div><div class="actions"><button type="button" onclick="saveSessionEdit('${escapeHtml(String(id))}')">Save changes</button><button type="button" class="secondary" onclick="cancelSessionEdit('${escapeHtml(String(id))}')">Cancel</button></div>`;
  const nameField=panel.querySelector('input');if(nameField)nameField.focus();
+ const sportField=document.createElement('div');
+ sportField.className='field';
+ const sportId='edit-sport-'+String(id);
+ sportField.innerHTML='<label>Sport</label><select><option value="">Choose sport</option><option>Baseball</option><option>Fastpitch Softball</option></select>';
+ sportField.querySelector('label').htmlFor=sportId;
+ const sport=sportField.querySelector('select');
+ sport.id=sportId;
+ sport.value=['Baseball','Fastpitch Softball'].includes(s.sport)?s.sport:'';
+ panel.querySelector('.actions').before(sportField);
 }
 function cancelSessionEdit(id){const panel=document.getElementById('session-edit-'+String(id));if(panel){panel.hidden=true;panel.innerHTML='';}}
 function saveSessionEdit(id){
  const s=data.sessions.find(x=>String(x.id)===String(id));if(!s)return;
  const name=document.getElementById('edit-name-'+String(id));const notes=document.getElementById('edit-notes-'+String(id));const tags=document.getElementById('edit-tags-'+String(id));if(!name||!notes||!tags)return;
+ const sport=document.getElementById('edit-sport-'+String(id))?.value;
+ if(sport&&sport!==s.sport){
+  const estimates=currentPerformance(s);
+  s.sport=sport;
+  if(s.swingTimingAI){
+   s.swingTimingAI.performance=HITIQContactMetrics.rescaleForSport(estimates,sport);
+   if(!s.swingTimingAI.performance)delete s.swingTimingAI.analysisVersion;
+  }
+  automaticallyScannedVideos.delete(String(s.id));
+ }
  s.name=name.value.trim()||'Hitting session';s.notes=notes.value.trim();s.tags=tags.value.split(',').map(t=>t.trim()).filter(Boolean).slice(0,20);save();renderHistory();
 }
 function fillHistoryPlayerFilter(){const sel=document.getElementById('historyPlayer');if(!sel)return;const old=sel.value||'all';sel.innerHTML='<option value="all">All players</option>'+data.players.map(p=>`<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}</option>`).join('');sel.value=[...sel.options].some(o=>o.value===old)?old:'all'}
@@ -819,7 +1094,7 @@ async function renderHistory(){const list=document.getElementById('historyList')
 const availability=new Map(await Promise.all(data.sessions.map(async s=>{if(!s.videoId)return [String(s.id),false];try{return [String(s.id),!!(await getStoredVideo(s.videoId))]}catch(e){return [String(s.id),false]}})));
 if(renderToken!==historyRenderToken)return;
 let sessions=[...data.sessions].filter(s=>{const p=data.players.find(x=>String(x.id)===String(s.playerId))||data.players.find(x=>x.name===s.player);const text=[s.name,s.player,s.sport,s.date,s.notes,s.observation,s.drill,Array.isArray(s.tags)?s.tags.join(' '):(s.tags||'')].join(' ').toLowerCase();const hasVideo=availability.get(String(s.id))===true;if(q&&!text.includes(q))return false;if(playerFilter!=='all'&&String(s.playerId||p?.id||'')!==playerFilter)return false;if(sportFilter!=='all'&&String(s.sport||'')!==sportFilter)return false;if(videoFilter==='with'&&!hasVideo)return false;if(videoFilter==='missing'&&hasVideo)return false;return true});
-sessions.sort((a,b)=>sort==='oldest'?String(a.date||'').localeCompare(String(b.date||'')):sort==='evhigh'?((Number(b.ev)||-1)-(Number(a.ev)||-1)):String(b.date||'').localeCompare(String(a.date||'')));document.getElementById('historyCount').textContent=`Showing ${sessions.length} of ${data.sessions.length} sessions`;list.innerHTML=sessions.map(s=>{const p=data.players.find(x=>String(x.id)===String(s.playerId))||data.players.find(x=>x.name===s.player);const hasVideo=availability.get(String(s.id))===true;return `<article class="session-card"><div class="session-card-top"><div><h4>${escapeHtml(s.name||'Hitting session')}</h4><div class="session-meta">${escapeHtml(s.date||'No date')} · ${escapeHtml(s.player||p?.name||'Unassigned')} · ${escapeHtml(s.sport||'Sport not set')} · ${escapeHtml(s.angle||'Angle not set')} view</div></div></div><details class="session-body-details" open><summary class="session-body-summary">Session details <span>Metrics · video · analysis · notes</span></summary><div class="session-body-content"><div class="session-video-status pill">${hasVideo?'Video available on this device':'No video available on this device'}</div><div class="session-metrics session-metrics-top"><span class="pill session-metric-pill" title="Measured ball speed immediately after contact. Enter a measured value; HITIQ does not infer this automatically yet.">Exit velocity ⓘ: ${s.ev!==null&&s.ev!==undefined?escapeHtml(String(s.ev))+' mph':'—'}</span><span class="pill session-metric-pill" title="Vertical launch angle of the batted ball, in degrees. Use a measured value when available.">Launch angle ⓘ: ${s.launch!==null&&s.launch!==undefined?escapeHtml(String(s.launch))+'°':'—'}</span><span class="pill session-metric-pill" title="Estimated or measured ball travel distance. Label the source in session notes if estimated.">Distance ⓘ: ${s.distance!==null&&s.distance!==undefined?escapeHtml(String(s.distance))+' ft':'—'}</span><span class="pill session-metric-pill" title="Bat speed at contact. Requires a bat sensor or validated tracking; not calculated automatically in this prototype.">Bat speed ⓘ: ${s.batSpeed!==null&&s.batSpeed!==undefined?escapeHtml(String(s.batSpeed))+' mph':'—'}</span><span class="pill session-metric-pill" title="Hand speed during the swing. Requires validated tracking or sensor data; not calculated automatically in this prototype.">Hand speed ⓘ: ${s.handSpeed!==null&&s.handSpeed!==undefined?escapeHtml(String(s.handSpeed))+' mph':'—'}</span></div><div class="session-timing-summary" id="session-timing-summary-${escapeHtml(String(s.id))}"></div>${Array.isArray(s.tags)&&s.tags.length?`<div class="tag-list">${s.tags.map(t=>`<span class="tag-pill">${escapeHtml(t)}</span>`).join('')}</div>`:(typeof s.tags==='string'&&s.tags.trim()?`<div class="tag-list">${s.tags.split(',').map(t=>t.trim()).filter(Boolean).map(t=>`<span class="tag-pill">${escapeHtml(t)}</span>`).join('')}</div>`:'')}<div class="session-edit" id="session-edit-${escapeHtml(String(s.id))}" hidden></div>${s.notes?`<div class="session-meta" style="margin-top:8px">Notes: ${escapeHtml(s.notes)}</div>`:''}<details class="session-video-details" open><summary>Session video &amp; playback controls</summary><div class="session-video" data-session-id="${escapeHtml(s.id)}"><small>Checking video…</small></div></details>${renderAnnotationWorkspace(s.id)}<div class="actions session-main-actions" style="margin-top:10px"><button class="secondary" type="button" onclick="openSessionEditor('${escapeHtml(String(s.id))}')">Edit session</button><button class="secondary" type="button" onclick="printSwingReport('${escapeHtml(String(s.id))}')">Print swing report</button><button class="secondary" type="button" onclick="openSwingReview('${escapeHtml(String(s.id))}')">Review notes</button>${p?`<button class="secondary" type="button" onclick="openPlayer('${escapeHtml(String(p.id))}')">Open player dashboard</button>`:''}</div><div class="swing-review" id="swing-review-${escapeHtml(String(s.id))}" hidden></div>${renderSwingReviewEntries(s)}</div></details></article>`}).join('')||'<div class="empty">No sessions match these filters. Try changing your search or selecting All players.</div>';if(!document.getElementById('page-history').classList.contains('hidden'))attachSavedVideos(list)}
+sessions.sort((a,b)=>sort==='oldest'?String(a.date||'').localeCompare(String(b.date||'')):sort==='evhigh'?((Number(b.ev)||-1)-(Number(a.ev)||-1)):String(b.date||'').localeCompare(String(a.date||'')));document.getElementById('historyCount').textContent=`Showing ${sessions.length} of ${data.sessions.length} sessions`;list.innerHTML=sessions.map(s=>{const p=data.players.find(x=>String(x.id)===String(s.playerId))||data.players.find(x=>x.name===s.player);const hasVideo=availability.get(String(s.id))===true;return `<article class="session-card"><div class="session-card-top"><div><h4>${escapeHtml(s.name||'Hitting session')}</h4><div class="session-meta">${escapeHtml(s.date||'No date')} · ${escapeHtml(s.player||p?.name||'Unassigned')} · ${escapeHtml(s.sport||'Sport not set')} · ${escapeHtml(s.angle||'Angle not set')} view</div></div></div><details class="session-body-details" open><summary class="session-body-summary">Session details <span>Metrics · video · analysis · notes</span></summary><div class="session-body-content"><div class="session-video-status pill">${hasVideo?'Video available on this device':'No video available on this device'}</div><div class="session-metrics session-metrics-top" aria-live="polite">${sessionMetricPills(s)}</div>${hasVideo?`<div class="session-metric-actions"><button class="secondary analyze-swing" type="button">Analyze swing</button><span role="status" class="analysis-status"></span></div>`:''}<div class="session-timing-summary" id="session-timing-summary-${escapeHtml(String(s.id))}"></div>${Array.isArray(s.tags)&&s.tags.length?`<div class="tag-list">${s.tags.map(t=>`<span class="tag-pill">${escapeHtml(t)}</span>`).join('')}</div>`:(typeof s.tags==='string'&&s.tags.trim()?`<div class="tag-list">${s.tags.split(',').map(t=>t.trim()).filter(Boolean).map(t=>`<span class="tag-pill">${escapeHtml(t)}</span>`).join('')}</div>`:'')}<div class="session-edit" id="session-edit-${escapeHtml(String(s.id))}" hidden></div>${s.notes?`<div class="session-meta" style="margin-top:8px">Notes: ${escapeHtml(s.notes)}</div>`:''}<details class="session-video-details" open><summary>Session video &amp; playback controls</summary><div class="session-video" data-session-id="${escapeHtml(s.id)}"><small>Checking video…</small></div></details>${renderAnnotationWorkspace(s.id)}<div class="actions session-main-actions" style="margin-top:10px"><button class="secondary" type="button" onclick="openSessionEditor('${escapeHtml(String(s.id))}')">Edit session</button><button class="secondary" type="button" onclick="printSwingReport('${escapeHtml(String(s.id))}')">Print swing report</button><button class="secondary" type="button" onclick="openSwingReview('${escapeHtml(String(s.id))}')">Review notes</button>${p?`<button class="secondary" type="button" onclick="openPlayer('${escapeHtml(String(p.id))}')">Open player dashboard</button>`:''}</div><div class="swing-review" id="swing-review-${escapeHtml(String(s.id))}" hidden></div>${renderSwingReviewEntries(s)}</div></details></article>`}).join('')||'<div class="empty">No sessions match these filters. Try changing your search or selecting All players.</div>';if(!document.getElementById('page-history').classList.contains('hidden'))attachSavedVideos(list)}
 ['historySearch','historyPlayer','historySport','historyVideo','historySort'].forEach(id=>{const el=document.getElementById(id);if(el)el.addEventListener(id==='historySearch'?'input':'change',renderHistory)});
 function formatSwingTime(value){const total=Math.max(0,Math.floor(Number(value)||0));return `${Math.floor(total/60)}:${String(total%60).padStart(2,'0')}`}
 function printSwingReport(id){
@@ -1061,9 +1336,67 @@ function saveAnnotationFrame(id){const s=data.sessions.find(x=>String(x.id)===St
  try{s.swingAnnotations.push({id:'annotation_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),time:st.time,label,note,image:f.canvas.toDataURL('image/jpeg',0.72),createdAt:new Date().toISOString()});persistSwingAnnotationData();renderSavedAnnotations(id);alert('Annotated frame saved to this session on this device.')}catch(err){alert('Could not save the frame. Browser storage may be full. Try removing older annotations or comparison frames.')}}
 function renderSavedAnnotations(id){const s=data.sessions.find(x=>String(x.id)===String(id));const holder=document.getElementById('annotation-saved-'+String(id));if(!s||!holder)return;const arr=Array.isArray(s.swingAnnotations)?s.swingAnnotations:[];holder.innerHTML=arr.length?arr.map(a=>`<article><img src="${a.image}" alt="Annotated swing frame"><small>${escapeHtml(a.label||'Annotation')} · ${(Number(a.time)||0).toFixed(3)}s</small>${a.note?`<p>${escapeHtml(a.note)}</p>`:''}<button type="button" class="danger" onclick="deleteAnnotationFrame('${escapeHtml(String(id))}','${escapeHtml(String(a.id))}')">Delete</button></article>`).join(''):'<p class="review-help">No annotated frames saved yet.</p>'}
 function deleteAnnotationFrame(id,annotationId){const s=data.sessions.find(x=>String(x.id)===String(id));if(!s)return;s.swingAnnotations=(s.swingAnnotations||[]).filter(a=>String(a.id)!==String(annotationId));persistSwingAnnotationData();renderSavedAnnotations(id)}
-function markSwingTimingEvent(id,eventName){const s=data.sessions.find(x=>String(x.id)===String(id));const card=document.querySelector('#annotation-workspace-'+CSS.escape(String(id)))?.closest('.session-card');const video=card?.querySelector('.session-video video');if(!s||!video){alert('Attach the session video first.');return}if(!s.swingTimingEvents)s.swingTimingEvents={};s.swingTimingEvents[eventName]=Number(video.currentTime)||0;persistSwingAnnotationData();renderSwingTiming(id)}
+function markSwingTimingEvent(id,eventName){const s=data.sessions.find(x=>String(x.id)===String(id));const card=document.querySelector('#annotation-workspace-'+CSS.escape(String(id)))?.closest('.session-card');const video=card?.querySelector('.session-video video');if(!s||!video){alert('Attach the session video first.');return}if(!s.swingTimingEvents)s.swingTimingEvents={};s.swingTimingEvents[eventName]=Number(video.currentTime)||0;if(s.swingTimingAI?.estimated)s.swingTimingAI.estimated=s.swingTimingAI.estimated.filter(key=>key!==eventName);persistSwingAnnotationData();renderSwingTiming(id)}
 function clearSwingTiming(id){const s=data.sessions.find(x=>String(x.id)===String(id));if(!s)return;s.swingTimingEvents={};s.swingRangeStart=null;s.swingRangeEnd=null;persistSwingAnnotationData();renderSwingTiming(id)}
 function showSwingMetricOnVideo(id,metricKey){const key=String(id);const s=data.sessions.find(x=>String(x.id)===key);const frames=s?.swingTimingAI?.frames;if(!Array.isArray(frames)||!frames.length){alert('Run Automatic AI Swing Analysis Review again to save pose frames for visual metric markings.');return}const controller=window._hitiqVideoControllers?.[key];if(!controller){alert('Open or attach this session video first, then click the metric again.');return}if(!controller.showMetric(metricKey,frames))alert('The scan did not detect enough visible pose landmarks for that marking. Try scanning a clearer clip with the hitter fully in frame.')}
+function currentPerformance(session){
+ const scan=session.swingTimingAI?.performance;
+ return scan&&scan.videoId===session.videoId&&scan.videoSize===session.videoSize&&
+  scan.videoRevision===session.videoRevision&&scan.sport===session.sport?scan:null;
+}
+const cageEstimateStatus='Camera-view estimates ready · Exit velocity and carry need a clearer side view.';
+function performanceEstimateStatus(performance){
+ if(performance.cageView)return cageEstimateStatus;
+ return 'Camera-view estimates ready · '+performance.sport+(performance.nativeFrameRate?' · '+performance.nativeFrameRate+' fps source timing':'');
+}
+function updateAnalysisStatus(session,message){
+ const controls=document.getElementById('session-timing-summary-'+String(session.id))
+  ?.closest('.session-card')?.querySelector('.session-metric-actions');
+ if(!controls)return;
+ const performance=currentPerformance(session);
+ const running=window._hitiqAiScanning?.has(String(session.id));
+ const button=controls.querySelector('button');
+ button.textContent=running?'Stop analysis':session.swingTimingAI?.scannedAt?'Analyze again':'Analyze swing';
+ const status=controls.querySelector('.analysis-status');
+ const fallback=performance
+  ? (Object.prototype.hasOwnProperty.call(performance,'distance')?performanceEstimateStatus(performance):'Analyze again for distance and blur estimates.')
+  : (session.swingTimingAI?.scannedAt?'Analyze again to update these measurements.':'Scan this video to fill the metric cards.');
+ if(message!==undefined||!running)status.textContent=message??fallback;
+ else if(!status.textContent)status.textContent=session.swingTimingAI?.message||'Analyzing swing…';
+}
+function sessionMetricPills(session){
+ const estimates=currentPerformance(session);
+ const cards=[
+  ['ev','Exit velocity',' mph','Initial ball speed in the camera view. The video estimate uses the apparent size of a regulation ball for the session sport.'],
+  ['launch','Launch angle','°','Initial direction of ball flight relative to horizontal in the video.'],
+  ['distance','Distance',' ft','Modeled carry from the video-estimated launch. Assumes level landing, still air and no spin.'],
+  ['batSpeed','Bat speed at contact',' mph','Average barrel speed near detected contact, in the camera view.'],
+  ['handSpeed','Hand speed',' mph','Speed of the tracked wrists or visible batting gloves near detected contact, averaged over adjacent video frames.'],
+ ];
+ return cards.map(([key,label,unit,tip])=>{
+  const saved=session[key];
+  const hasSaved=(typeof saved==='number'||typeof saved==='string')&&String(saved).trim()!==''&&Number.isFinite(Number(saved));
+  const estimate=estimates?.[key];
+  const automatic=!hasSaved&&Number.isFinite(estimate);
+  const batMethod=automatic&&key==='batSpeed'?estimates.batMethod:null;
+  const imageAngle=automatic&&key==='launch'&&estimates.cageView;
+  const approach=batMethod==='blur-approach',acrossBlur=batMethod==='blur-interval';
+  const precision=key==='distance'||approach||acrossBlur?1:10;
+  const note=imageAngle?'The ball flight angle in the video image. A down-the-cage view leaves the true launch elevation uncertain.':
+   estimates?.cageView&&!hasSaved&&['ev','distance'].includes(key)?'The ball moved mainly into the frame. This view does not establish its forward speed or carry.':
+   approach?'Average camera-view barrel speed into detected contact during a brief blur. The ball flight and a nearby bat observation support the impact.':
+   acrossBlur?'Estimated from visible barrel positions on either side of contact blur. Speed is averaged across that short interval.':tip;
+  const labelSuffix=approach?' · Approach est.':acrossBlur?' · Blur est.':' · Est.';
+  const value=hasSaved?escapeHtml(String(saved))+unit:automatic?String(Math.round(estimate*precision)/precision)+unit+labelSuffix:'—';
+  return `<span class="pill session-metric-pill" data-metric="${key}" title="${note}">${imageAngle?'Image flight angle':label} ⓘ: ${value}</span>`;
+ }).join('');
+}
+function refreshSessionMetrics(id){
+ const summary=document.getElementById('session-timing-summary-'+String(id));
+ const row=summary?.closest('.session-card')?.querySelector('.session-metrics-top');
+ const session=data.sessions.find(s=>String(s.id)===String(id));
+ if(row&&session)row.innerHTML=sessionMetricPills(session);
+}
 function renderSwingTiming(id){
  const s=data.sessions.find(x=>String(x.id)===String(id));
  const holder=document.getElementById('session-timing-summary-'+String(id));
@@ -1081,14 +1414,14 @@ function renderSwingTiming(id){
  const phaseValues=[['firstMovement','First movement'],['contact','Contact']].map(([key,label])=>({key,label,time:getTime(key)})).filter(x=>x.time!==null).sort((a,b)=>a.time-b.time);
  const intervals=phaseValues.slice(0,-1).map((p,i)=>{const next=phaseValues[i+1];return `<div class="timing-stat"><small title="Elapsed time between these two saved markers; use the same camera angle and marking method when comparing swings.">${p.label} → ${next.label} ⓘ</small><strong>${next.time>=p.time?((next.time-p.time)*1000).toFixed(0)+' ms':'Check marks'}</strong></div>`}).join('');
  const status=s.swingTimingAI?.message||'Use Play / Pause Video, then run Automatic AI Swing Analysis Review. If no valid range is set, HITIQ selects a short range automatically.';
- const autoMetrics=s.swingTimingAI?.metrics; const metricCard=(key,title,value,tip)=>`<button type="button" class="timing-stat ai-metric-card" title="${tip}" onclick="showSwingMetricOnVideo('${safeId}','${key}')"><small>${title} ⓘ</small><strong>${value}</strong><span>Click to mark on video ↗</span></button>`; const metricsPanel=autoMetrics?`<div class="timing-summary-label" style="margin-top:12px">AUTOMATED VIDEO METRICS <span class="review-help">· approximate 2D estimates</span></div><p class="review-help">Click any metric to jump to a relevant frame and show its detected pose marking on the video.</p><div class="annotation-timing ai-metric-grid">${metricCard('handPath','Bat-path estimate',Number(autoMetrics.handPathBodyLengths).toFixed(2)+' body lengths','Estimated from wrist and shoulder movement; not direct bat detection or measured bat speed.')}${metricCard('headDrift','Head drift',Number(autoMetrics.headDriftPct).toFixed(1)+'%','Maximum nose landmark displacement relative to the first detected frame, normalized by body height.')}${metricCard('lowerBody','Lower-body displacement',Number(autoMetrics.lowerBodyDisplacementPct).toFixed(1)+'%','Change in ankle-midpoint position during the clip, normalized by estimated body height.')}${metricCard('shoulderAngle','Shoulder-line change',Number(autoMetrics.shoulderLineChangeDeg).toFixed(1)+'°','Change in visible shoulder-line angle in the 2D image.')}${metricCard('hipAngle','Hip-line change',Number(autoMetrics.hipLineChangeDeg).toFixed(1)+'°','Change in visible hip-line angle in the 2D image.')}${metricCard('trunkLean','Trunk lean range',Number(autoMetrics.trunkLeanRangeDeg).toFixed(1)+'°','Estimated angle of the shoulder-to-hip center line relative to vertical in the image.')}</div><p class="review-help">These are image-based movement estimates for comparing clips from a similar camera angle. They are not validated biomechanics, and do not calculate bat speed, hand speed in mph, exit velocity, launch angle, or ball distance.</p>`:'';
+ const autoMetrics=s.swingTimingAI?.metrics; const metricCard=(key,title,value,tip)=>`<button type="button" class="timing-stat ai-metric-card" title="${tip}" onclick="showSwingMetricOnVideo('${safeId}','${key}')"><small>${title} ⓘ</small><strong>${value}</strong><span>Click to mark on video ↗</span></button>`; const metricsPanel=autoMetrics?`<div class="timing-summary-label" style="margin-top:12px">AUTOMATED VIDEO METRICS <span class="review-help">· approximate 2D estimates</span></div><p class="review-help">Click any metric to show its detected pose marking during playback.</p><div class="annotation-timing ai-metric-grid">${metricCard('handPath','Hand-path travel',Number(autoMetrics.handPathBodyLengths).toFixed(2)+' body lengths','Accumulated wrist-midpoint travel normalized by estimated body height. Not hand speed in mph.')}${metricCard('headDrift','Head drift',Number(autoMetrics.headDriftPct).toFixed(1)+'%','Maximum nose landmark displacement relative to the first detected frame, normalized by body height.')}${metricCard('lowerBody','Lower-body displacement',Number(autoMetrics.lowerBodyDisplacementPct).toFixed(1)+'%','Change in ankle-midpoint position during the clip, normalized by estimated body height.')}${metricCard('shoulderAngle','Shoulder-line change',Number(autoMetrics.shoulderLineChangeDeg).toFixed(1)+'°','Change in visible shoulder-line angle in the 2D image.')}${metricCard('hipAngle','Hip-line change',Number(autoMetrics.hipLineChangeDeg).toFixed(1)+'°','Change in visible hip-line angle in the 2D image.')}${metricCard('trunkLean','Trunk lean range',Number(autoMetrics.trunkLeanRangeDeg).toFixed(1)+'°','Estimated angle of the shoulder-to-hip center line relative to vertical in the image.')}</div><p class="review-help">These pose measurements compare movement in the video. The cards above the video show separate contact estimates when the scan can track the ball and swing.</p>`:'';
  const timingOpen=holder.querySelector('details.swing-timing-collapse')?.open ?? Boolean(s.swingTimingOpen);
  holder.innerHTML=`<style>.session-timing-summary .swing-phase-mark{font-size:11px!important;padding:7px 8px!important;min-height:34px}.swing-phase-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0}.swing-phase-mode .swing-range-button{display:flex;align-items:center;justify-content:center;gap:5px;min-width:0}.swing-range-icon{display:none;font-size:17px;line-height:1;font-weight:800}.video-review-tools .video-utility-row>.video-menu{display:block!important;visibility:visible!important;opacity:1!important;position:relative!important;flex:0 0 auto!important}.video-review-tools .video-utility-row>.video-menu>summary{display:flex!important;visibility:visible!important;cursor:pointer!important}.video-review-tools .video-utility-row>.video-menu[open] .video-menu-content{display:grid!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important}.swing-phase-mode{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0}.swing-phase-play-row{display:flex;align-items:stretch;gap:6px;flex-wrap:nowrap;width:100%;margin:8px 0}.swing-phase-play-row button{min-height:34px;min-width:0;font-size:11px!important;line-height:1.15;padding:6px 7px!important;white-space:normal;overflow-wrap:anywhere}.swing-phase-play-row button:nth-child(1){flex:0 1 auto}.swing-phase-play-row button:nth-child(2){flex:1 1 auto}.swing-phase-play-row button:nth-child(3){flex:0 0 auto}.swing-phase-mode select{min-width:150px;max-width:100%;background:#111d30;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px}.ai-metric-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.ai-metric-grid .timing-stat{min-width:0}.ai-metric-card{appearance:none;width:100%;font:inherit;text-align:left;cursor:pointer;color:var(--text);transition:border-color .15s,transform .15s}.ai-metric-card:hover,.ai-metric-card:focus-visible{border-color:var(--lime);outline:2px solid transparent;transform:translateY(-1px)}.ai-metric-card span{display:block;margin-top:5px;font-size:10px;color:var(--lime);line-height:1.2}.phase-interval-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:10px}.phase-interval-layout section{min-width:0}.phase-interval-layout .annotation-timing{grid-template-columns:minmax(0,1fr);margin-top:6px}.phase-interval-layout .timing-summary-label{margin-top:0!important}@media(max-width:520px){.phase-interval-layout{grid-template-columns:minmax(0,1fr)}.ai-metric-grid .ai-metric-card{padding:8px}}@media(max-width:600px){.swing-phase-mode{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:5px!important}.swing-phase-mode .swing-range-button{flex-direction:column;gap:3px;padding:6px 2px!important;min-height:44px!important;white-space:normal!important}.swing-phase-mode .swing-range-icon{display:block}.swing-phase-mode .swing-range-label{font-size:9px;line-height:1.05;overflow-wrap:anywhere}.video-review-tools .video-utility-row{display:flex!important;justify-content:flex-end!important}.video-review-tools .video-utility-row>.video-menu{display:block!important;flex:0 0 auto!important}}.swing-ai-status{font-size:12px;line-height:1.4;margin:7px 0;color:var(--muted)}.swing-timing-collapse>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;list-style:none;min-height:28px}.swing-timing-collapse>summary::-webkit-details-marker{display:none}.swing-timing-collapse>summary:after{content:'＋';font-size:16px;font-weight:700}.swing-timing-collapse[open]>summary:after{content:'−'}.swing-collapse-hint{font-size:10px;color:var(--muted);font-weight:500;text-align:right}.swing-timing-content{padding-top:6px}@media(max-width:520px){.ai-metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.swing-phase-actions{grid-template-columns:repeat(2,minmax(0,1fr))}.swing-phase-play-row{flex-wrap:wrap}.swing-phase-play-row button:nth-child(1){flex:1 1 42%}.swing-phase-play-row button:nth-child(2){flex:1 1 42%}.swing-phase-play-row button:nth-child(3){flex:1 1 100%}}</style>
  <details class="swing-timing-collapse" ${timingOpen?'open':''} ontoggle="if(this.open!==undefined){const ss=data.sessions.find(x=>String(x.id)==='${safeId}');if(ss)ss.swingTimingOpen=this.open}">
  <summary><strong>SWING PHASE TIMING</strong><span class="swing-collapse-hint">${timingOpen?'Click to minimize':'Click to expand'} · Manual marks / selected-swing scan</span></summary>
  <div class="swing-timing-content">
  <p class="swing-ai-status">${escapeHtml(status)} ${mode==='ai'?'AI estimates are approximate; verify each marker against the video. Bat-ball contact cannot be reliably confirmed from body pose alone.':''}</p>
- <p class="review-help">Play the video, then run Automatic AI Swing Analysis Review. HITIQ will choose a short scan range automatically if you have not set one; you can also set start and end manually for a specific swing.</p><div class="swing-phase-play-row"><button type="button" onclick="toggleSwingPhaseVideo('${safeId}')">▶ Play / Pause Video</button><button type="button" onclick="runAISwingPhaseScan('${safeId}')">Automatic AI Swing Analysis Review</button><button type="button" class="danger" onclick="stopAISwingPhaseScan('${safeId}')">Stop scan</button></div><div class="swing-phase-mode"><button type="button" class="secondary swing-range-button" title="Set start to current frame" aria-label="Set start to current frame" onclick="setSwingRange('${safeId}','start')"><span class="swing-range-icon">⤒</span><span class="swing-range-label">Set start to current frame</span></button><button type="button" class="secondary swing-range-button" title="Set end to current frame" aria-label="Set end to current frame" onclick="setSwingRange('${safeId}','end')"><span class="swing-range-icon">⤓</span><span class="swing-range-label">Set end to current frame</span></button><button type="button" class="secondary swing-range-button" title="Play selected clip" aria-label="Play selected clip" onclick="previewSwingRange('${safeId}')"><span class="swing-range-icon">▶</span><span class="swing-range-label">Play selected clip</span></button><button type="button" class="secondary swing-range-button" title="Pause preview" aria-label="Pause preview" onclick="pauseSwingRange('${safeId}')"><span class="swing-range-icon">Ⅱ</span><span class="swing-range-label">Pause preview</span></button></div><div class="annotation-timing"><div class="timing-stat"><small title="Beginning of the short video segment the AI will inspect.">Clip start ⓘ</small><strong>${Number.isFinite(Number(s.swingRangeStart))?Number(s.swingRangeStart).toFixed(2)+' s':'Video start'}</strong></div><div class="timing-stat"><small title="End of the short video segment the AI will inspect. Keep the range to one swing, 5 seconds or less.">Clip end ⓘ</small><strong>${Number.isFinite(Number(s.swingRangeEnd))?Number(s.swingRangeEnd).toFixed(2)+' s':'Video end'}</strong></div></div>
+ <p class="review-help">Set a clip range here to analyze a selected swing. Use Analyze swing above the video to scan the full clip when it is 8 seconds or shorter.</p><div class="swing-phase-play-row"><button type="button" onclick="toggleSwingPhaseVideo('${safeId}')">▶ Play / Pause Video</button><button type="button" onclick="runAISwingPhaseScan('${safeId}')">Automatic AI Swing Analysis Review</button><button type="button" class="danger" onclick="stopAISwingPhaseScan('${safeId}')">Stop scan</button></div><div class="swing-phase-mode"><button type="button" class="secondary swing-range-button" title="Set start to current frame" aria-label="Set start to current frame" onclick="setSwingRange('${safeId}','start')"><span class="swing-range-icon">⤒</span><span class="swing-range-label">Set start to current frame</span></button><button type="button" class="secondary swing-range-button" title="Set end to current frame" aria-label="Set end to current frame" onclick="setSwingRange('${safeId}','end')"><span class="swing-range-icon">⤓</span><span class="swing-range-label">Set end to current frame</span></button><button type="button" class="secondary swing-range-button" title="Play selected clip" aria-label="Play selected clip" onclick="previewSwingRange('${safeId}')"><span class="swing-range-icon">▶</span><span class="swing-range-label">Play selected clip</span></button><button type="button" class="secondary swing-range-button" title="Pause preview" aria-label="Pause preview" onclick="pauseSwingRange('${safeId}')"><span class="swing-range-icon">Ⅱ</span><span class="swing-range-label">Pause preview</span></button></div><div class="annotation-timing"><div class="timing-stat"><small title="Beginning of the short video segment the AI will inspect.">Clip start ⓘ</small><strong>${Number.isFinite(Number(s.swingRangeStart))?Number(s.swingRangeStart).toFixed(2)+' s':'Video start'}</strong></div><div class="timing-stat"><small title="End of the short video segment the AI will inspect. Keep the range to one swing, 8 seconds or less.">Clip end ⓘ</small><strong>${Number.isFinite(Number(s.swingRangeEnd))?Number(s.swingRangeEnd).toFixed(2)+' s':'Video end'}</strong></div></div>
  <div class="annotation-timing"><div class="timing-stat"><small title="First visible purposeful movement that begins the hitter’s swing sequence. Mark it in the upper video toolbar.">First movement ⓘ</small><strong>${first===null?'—':first.toFixed(3)+' s'}</strong></div><div class="timing-stat"><small title="Frame where the bat meets the ball. Visual AI can only estimate this; confirm it manually in the video toolbar.">Contact ⓘ</small><strong>${contact===null?'—':contact.toFixed(3)+' s'}</strong></div><div class="timing-stat"><small title="Elapsed time from first movement to contact. This is descriptive, not a universal fair/good/excellent score.">Movement → contact ⓘ</small><strong>${valid?((contact-first)*1000).toFixed(0)+' ms':'—'}</strong></div></div>
  ${first!==null&&contact!==null&&!valid?'<p class="review-help">Contact is earlier than first movement. Recheck the two marks.</p>':''}
  ${metricsPanel}
@@ -1101,49 +1434,544 @@ function toggleSwingPhaseVideo(id){const holder=document.getElementById('session
 function setSwingRange(id,which){const s=data.sessions.find(x=>String(x.id)===String(id));const holder=document.getElementById('session-timing-summary-'+String(id));const video=holder?.closest('.session-card')?.querySelector('.session-video video');if(!s||!video){alert('Open the saved session video first.');return}const t=Number(video.currentTime)||0;if(which==='start'){s.swingRangeStart=t;if(Number.isFinite(Number(s.swingRangeEnd))&&Number(s.swingRangeEnd)<=t)s.swingRangeEnd=null}else{if(Number.isFinite(Number(s.swingRangeStart))&&t<=Number(s.swingRangeStart)){alert('End time must be after start time.');return}s.swingRangeEnd=t}persistSwingAnnotationData();renderSwingTiming(id)}
 function previewSwingRange(id){const s=data.sessions.find(x=>String(x.id)===String(id));const holder=document.getElementById('session-timing-summary-'+String(id));const video=holder?.closest('.session-card')?.querySelector('.session-video video');if(!s||!video){alert('Open the session video first.');return}if(!Number.isFinite(Number(s.swingRangeStart))||!Number.isFinite(Number(s.swingRangeEnd))){alert('Set both clip start and clip end first.');return}const start=Math.max(0,Number(s.swingRangeStart)),end=Math.min(video.duration,Number(s.swingRangeEnd));if(end<=start){alert('Clip end must be after clip start.');return}if(video._hitiqRangeStop){video.removeEventListener('timeupdate',video._hitiqRangeStop)}video.pause();video.currentTime=start;video._hitiqRangeStop=()=>{if(video.currentTime>=end){video.pause();video.currentTime=end;video.removeEventListener('timeupdate',video._hitiqRangeStop);video._hitiqRangeStop=null}};video.addEventListener('timeupdate',video._hitiqRangeStop);video.play().catch(()=>alert('Could not play the selected clip. Press the video play button and try again.'))}
 function pauseSwingRange(id){const holder=document.getElementById('session-timing-summary-'+String(id));const video=holder?.closest('.session-card')?.querySelector('.session-video video');if(!video)return;video.pause();if(video._hitiqRangeStop){video.removeEventListener('timeupdate',video._hitiqRangeStop);video._hitiqRangeStop=null}}
-function stopAISwingPhaseScan(id){const key=String(id);window._hitiqAiCancel=window._hitiqAiCancel||new Set();window._hitiqAiCancel.add(key);const s=data.sessions.find(x=>String(x.id)===key);if(s){s.swingTimingAI={message:'Stopping scan…',estimated:[]};renderSwingTiming(id)}}
-async function runAISwingPhaseScan(id){
- const key=String(id);const s=data.sessions.find(x=>String(x.id)===key);const holder=document.getElementById('session-timing-summary-'+key);const card=holder?.closest('.session-card');const video=card?.querySelector('.session-video video');
- if(!s||!video){alert('Open a saved session with its video attached before scanning.');return}
- if(!Number.isFinite(video.duration)||video.duration<=0){alert('Wait for the video to finish loading, then try again.');return}
- let rangeStart=s.swingRangeStart,rangeEnd=s.swingRangeEnd;const hasValidRange=rangeStart!==null&&rangeStart!==undefined&&rangeStart!==''&&rangeEnd!==null&&rangeEnd!==undefined&&rangeEnd!==''&&Number.isFinite(Number(rangeStart))&&Number.isFinite(Number(rangeEnd))&&Number(rangeEnd)>Number(rangeStart);if(!hasValidRange){const current=Math.min(Math.max(0,Number(video.currentTime)||0),Math.max(0,video.duration-0.25));rangeStart=Math.max(0,current-1.25);rangeEnd=Math.min(video.duration,rangeStart+3.5);if(rangeEnd-rangeStart<0.5){rangeStart=0;rangeEnd=Math.min(video.duration,5)}if(!(rangeEnd>rangeStart)){alert('This video is too short to scan.');return}s.swingRangeStart=Number(rangeStart.toFixed(3));s.swingRangeEnd=Number(rangeEnd.toFixed(3));persistSwingAnnotationData();renderSwingTiming(id)}
- const scanStart=Math.max(0,Number(rangeStart));const scanEnd=Math.min(video.duration,Number(rangeEnd));
- if(!Number.isFinite(scanStart)||!Number.isFinite(scanEnd)||scanEnd<=scanStart){alert('Could not set a valid scan range. Try setting the start and end manually.');return}
- if(scanEnd-scanStart>5){alert('This selected clip is longer than 5 seconds. Set a tighter range around one swing, then use Play selected clip to check it.');return}
- if(window._hitiqAiScanning?.has(key))return;
- window._hitiqAiScanning=window._hitiqAiScanning||new Set();window._hitiqAiCancel=window._hitiqAiCancel||new Set();window._hitiqAiCancel.delete(key);window._hitiqAiScanning.add(key);
- s.swingTimingMode='ai';s.swingTimingOpen=true;s.swingTimingAI={message:'Loading the pose-estimation model…',estimated:[]};persistSwingAnnotationData();renderSwingTiming(id);
- const originalTime=video.currentTime,wasPlaying=!video.paused,oldRate=video.playbackRate;
+function stopAISwingPhaseScan(id){
+ const key=String(id);
+ if(!window._hitiqAiScanning?.has(key))return;
+ window._hitiqAiCancel.add(key);
+ const s=data.sessions.find(x=>String(x.id)===key);
+ if(s){s.swingTimingAI={...s.swingTimingAI,message:'Stopping scan…'};renderSwingTiming(id);updateAnalysisStatus(s,'Stopping analysis…');}
+}
+function seekSwingFrame(video,time){
+ if(video.readyState>=2&&!video.seeking&&Math.abs(video.currentTime-time)<0.002)return Promise.resolve();
+ return new Promise((resolve,reject)=>{
+  const finish=error=>{
+   clearTimeout(timeout);
+   video.removeEventListener('seeked',ready);
+   video.removeEventListener('loadeddata',ready);
+   video.removeEventListener('error',failed);
+   if(error)reject(error);else resolve();
+  };
+  const ready=()=>{
+   if(!video.seeking&&video.readyState>=2&&Math.abs(video.currentTime-time)<0.02)finish();
+  };
+  const failed=()=>finish(new Error('Could not read a video frame.'));
+  const timeout=setTimeout(failed,5500);
+  video.addEventListener('seeked',ready);
+  video.addEventListener('loadeddata',ready);
+  video.addEventListener('error',failed);
+  try{video.currentTime=time;ready();}catch(error){finish(error);}
+ });
+}
+function swingHitterTarget(landmarker,video,timestamp){
+ const poses=landmarker.detectForVideo(video,timestamp).landmarks||[];
+ if(poses.length!==1)return null;
+ const torso=[11,12,23,24].map(i=>poses[0][i]);
+ if(torso.some(p=>!p||p.visibility<0.55||p.x<0||p.x>1||p.y<0||p.y>1))return null;
+ const [leftShoulder,rightShoulder,leftHip,rightHip]=torso;
+ const shoulder={x:(leftShoulder.x+rightShoulder.x)/2,y:(leftShoulder.y+rightShoulder.y)/2};
+ const hip={x:(leftHip.x+rightHip.x)/2,y:(leftHip.y+rightHip.y)/2};
+ return {x:(shoulder.x+hip.x)/2,y:(shoulder.y+hip.y)/2,shoulder,
+  scale:Math.hypot(shoulder.x-hip.x,shoulder.y-hip.y)};
+}
+function waitForSwingVideo(video){
+ if(Number.isFinite(video.duration)&&video.duration>0)return Promise.resolve();
+ return new Promise((resolve,reject)=>{
+  const done=error=>{
+   clearTimeout(timer);
+   video.removeEventListener('loadedmetadata',ready);
+   video.removeEventListener('error',failed);
+   if(error)reject(error);else resolve();
+  };
+  const ready=()=>{if(Number.isFinite(video.duration)&&video.duration>0)done();};
+  const failed=()=>done(new Error('Could not read the video. Check the file and try again.'));
+  const timer=setTimeout(failed,12000);
+  video.addEventListener('loadedmetadata',ready);
+  video.addEventListener('error',failed);
+  video.preload='auto';
+  if(video.networkState===0||video.error)video.load();
+  ready();
+ });
+}
+async function findContactTransient(blob, time){
+ if(!blob||blob.size>24*1024*1024||typeof OfflineAudioContext!=='function')return null;
  try{
-  const vision=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm');
-  const fileset=await vision.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
-  const landmarker=await vision.PoseLandmarker.createFromOptions(fileset,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',delegate:'CPU'},runningMode:'VIDEO',numPoses:3});
-  if(video._hitiqRangeStop){video.removeEventListener('timeupdate',video._hitiqRangeStop);video._hitiqRangeStop=null}video.pause();const duration=scanEnd-scanStart;const step=Math.max(0.06,Math.min(0.12,duration/90));const samples=[];let trackedPose=null,targetLockDone=false,anchorPose=null;
-  const seekTo=async(time)=>{if(Math.abs(video.currentTime-time)<0.005)return;await new Promise((resolve,reject)=>{const done=()=>{video.removeEventListener('seeked',done);video.removeEventListener('error',fail);resolve()};const fail=()=>{video.removeEventListener('seeked',done);video.removeEventListener('error',fail);reject(new Error('Could not read a video frame.'))};video.addEventListener('seeked',done,{once:true});video.addEventListener('error',fail,{once:true});video.currentTime=time;setTimeout(()=>{video.removeEventListener('seeked',done);video.removeEventListener('error',fail);resolve()},900)});};
-  for(let offset=0;offset<=duration;offset+=step){if(window._hitiqAiCancel.has(String(id))){s.swingTimingAI={message:'Scan stopped. No new timing estimates were saved.',estimated:[]};persistSwingAnnotationData();renderSwingTiming(id);return}const time=scanStart+offset;await seekTo(time);const result=landmarker.detectForVideo(video,Math.round(time*1000)+1);const poses=result.landmarks||[];if(!poses.length)continue;const makePose=lm=>{const point=ids=>{const valid=ids.map(i=>lm[i]).filter(p=>p&&p.visibility>0.35);if(!valid.length)return null;return{x:valid.reduce((a,p)=>a+p.x,0)/valid.length,y:valid.reduce((a,p)=>a+p.y,0)/valid.length}};const sh=point([11,12]),hip=point([23,24]),ank=point([27,28]),head=point([0]);const torso=sh&&hip?{x:(sh.x+hip.x)/2,y:(sh.y+hip.y)/2}:sh||hip;if(!torso)return null;const ids=[0,11,12,13,14,15,16,23,24,25,26,27,28,29,30,31,32];const visible=ids.map(i=>lm[i]).filter(p=>p&&p.visibility>0.35);if(visible.length<5)return null;const xs=visible.map(p=>p.x),ys=visible.map(p=>p.y),bw=Math.max(...xs)-Math.min(...xs),bh=Math.max(...ys)-Math.min(...ys);const uprightSpan=head&&ank?Math.abs(ank.y-head.y):bh;const wrists=point([15,16]);const armDx=wrists&&sh?wrists.x-sh.x:0,armDy=wrists&&sh?wrists.y-sh.y:0,armLen=Math.hypot(armDx,armDy);const batTip=wrists&&sh&&armLen>0.015?{x:Math.max(0,Math.min(1,wrists.x+armDx/armLen*armLen*1.8)),y:Math.max(0,Math.min(1,wrists.y+armDy/armLen*armLen*1.8))}:null;return{t:time,w:wrists,batTip,sh,hip,ank,head,shL:point([11]),shR:point([12]),hipL:point([23]),hipR:point([24]),trackCenter:torso,trackScale:Math.max(0.08,bh),trackHeight:Math.max(0.04,uprightSpan),trackArea:Math.max(0.001,bw*bh),trackQuality:visible.length/ids.length}};const candidates=poses.map(makePose).filter(Boolean);if(!candidates.length)continue;let chosen=null;if(!trackedPose){if(!targetLockDone){targetLockDone=true;const oldCursor=video.style.cursor;video.style.cursor='crosshair';s.swingTimingAI={message:'Click the hitter’s torso in the paused video to lock tracking. Do not select the catcher.',estimated:[]};renderSwingTiming(id);const clickPoint=await new Promise(resolve=>{const onClick=ev=>{const r=video.getBoundingClientRect(),vw=video.videoWidth||r.width,vh=video.videoHeight||r.height,scale=Math.min(r.width/vw,r.height/vh),iw=vw*scale,ih=vh*scale,ix=r.left+(r.width-iw)/2,iy=r.top+(r.height-ih)/2;video.removeEventListener('click',onClick);video.style.cursor=oldCursor;resolve({x:Math.max(0,Math.min(1,(ev.clientX-ix)/iw)),y:Math.max(0,Math.min(1,(ev.clientY-iy)/ih))})};video.addEventListener('click',onClick,{once:true})});chosen=candidates.reduce((best,f)=>!best||Math.hypot(f.trackCenter.x-clickPoint.x,f.trackCenter.y-clickPoint.y)<Math.hypot(best.trackCenter.x-clickPoint.x,best.trackCenter.y-clickPoint.y)?f:best,null)}else{const centered=candidates.filter(f=>f.trackCenter.x>=0.18&&f.trackCenter.x<=0.72);const pool=centered.length?centered:candidates;const frameCenter={x:0.47,y:0.5};chosen=pool.reduce((best,f)=>{const centerDistance=Math.hypot(f.trackCenter.x-frameCenter.x,(f.trackCenter.y-frameCenter.y)*0.65);const centerScore=1/(1+centerDistance*3.2);const score=Math.pow(f.trackHeight,1.65)*Math.sqrt(f.trackArea)*f.trackQuality*(0.25+0.75*centerScore);return !best||score>best._initialTrackScore?Object.assign(f,{_initialTrackScore:score}):best},null)}}else{let bestScore=Infinity,bestDistance=Infinity;for(const candidate of candidates){if(anchorPose){const ax=Math.abs(candidate.trackCenter.x-anchorPose.trackCenter.x),ay=Math.abs(candidate.trackCenter.y-anchorPose.trackCenter.y);if(ax>Math.max(0.035,anchorPose.trackScale*0.24)||ay>anchorPose.trackScale*0.24||candidate.trackHeight<anchorPose.trackHeight*0.70||candidate.trackScale<anchorPose.trackScale*0.70||candidate.trackScale>anchorPose.trackScale*1.35)continue;}const d=Math.hypot(candidate.trackCenter.x-trackedPose.trackCenter.x,candidate.trackCenter.y-trackedPose.trackCenter.y);const scalePenalty=Math.abs(Math.log(candidate.trackScale/Math.max(0.08,trackedPose.trackScale)));const headDistance=candidate.head&&trackedPose.head?Math.hypot(candidate.head.x-trackedPose.head.x,candidate.head.y-trackedPose.head.y):0;const heightPenalty=Math.abs(Math.log(candidate.trackHeight/Math.max(0.04,trackedPose.trackHeight)));const sidePenalty=(trackedPose.trackCenter.x>=0.18&&trackedPose.trackCenter.x<=0.72&&candidate.trackCenter.x>0.76)?0.22:0;const score=d+scalePenalty*0.07+headDistance*0.42+heightPenalty*0.045+sidePenalty;if(score<bestScore){bestScore=score;bestDistance=d;chosen=candidate}}const maxJump=Math.max(0.018,Math.min(0.055,trackedPose.trackScale*0.18));if(bestDistance>maxJump)chosen=null}if(!chosen)continue;if(!anchorPose)anchorPose=chosen;trackedPose=chosen;samples.push(chosen);if(samples.length%15===0){s.swingTimingAI={message:`AI scanning video… ${Math.min(99,Math.round(offset/duration*100))}%`,estimated:[]};renderSwingTiming(id)}}
-  landmarker.close();if(samples.length<8)throw new Error('Not enough visible body landmarks were detected. Try a clearer side or front view with the hitter’s full body visible.');
+  const context=new OfflineAudioContext(1,1,24000);
+  const audio=await context.decodeAudioData(await blob.arrayBuffer());
+  const pcm=audio.getChannelData(0),hop=Math.round(audio.sampleRate*0.005);
+  const powers=[];
+  const first=Math.max(1,Math.floor((time-0.13)*audio.sampleRate/hop));
+  const last=Math.min(Math.floor((pcm.length-1)/hop)-1,Math.floor((time+0.055)*audio.sampleRate/hop));
+  for(let block=first;block<=last;block++){
+   let energy=0;
+   for(let i=block*hop;i<(block+1)*hop;i++)energy+=(pcm[i]-pcm[i-1])**2;
+   powers.push({t:block*hop/audio.sampleRate,power:Math.sqrt(energy/hop)});
+  }
+  const background=powers.filter(p=>p.t<time-0.018).map(p=>p.power).sort((a,b)=>a-b);
+  if(background.length<6)return null;
+  const near=powers.filter(p=>p.t>=time-0.018);
+  const floor=Math.max(0.008,background[Math.floor(background.length/2)]*7,
+   Math.max(...near.map(p=>p.power))*0.42);
+  return near.find((p,i)=>p.power>=floor&&(i===0||near[i-1].power<p.power*0.62))?.t??null;
+ }catch{return null;}
+}
+async function runAISwingPhaseScan(id,{analysisBlob,scope='range'}={}){
+ const key=String(id);
+ const s=data.sessions.find(x=>String(x.id)===key);
+ const holder=document.getElementById('session-timing-summary-'+key);
+ const player=holder?.closest('.session-card')?.querySelector('.session-video video');
+ const background=Boolean(analysisBlob);
+ if(!s||!player){if(!background)alert('Open a saved session with its video attached before scanning.');return;}
+ if(window._hitiqAiScanning?.has(key))return;
+ window._hitiqAiScanning=window._hitiqAiScanning||new Set();
+ window._hitiqAiCancel=window._hitiqAiCancel||new Set();
+ window._hitiqAiCancel.delete(key);
+ window._hitiqAiScanning.add(key);
+ automaticallyScannedVideos.add(key);
+ const previousAI=s.swingTimingAI;
+ const previousPerformance=currentPerformance(s);
+ const {videoId,videoRevision,videoSize,sport}=s;
+ const video=background?document.createElement('video'):player;
+ let analysisURL;
+ if(background){
+  video.muted=true;
+  video.playsInline=true;
+  video.preload='auto';
+  video.setAttribute('aria-hidden','true');
+  // WebKit may return transparent canvas frames for a video placed outside the viewport.
+  video.style.cssText='position:fixed;left:0;top:0;width:2px;height:2px;opacity:0.01;pointer-events:none';
+  analysisURL=URL.createObjectURL(analysisBlob);
+  video.src=analysisURL;
+  document.body.append(video);
+ }
+ const status=message=>{
+  s.swingTimingAI={...previousAI,message};
+  renderSwingTiming(id);
+  updateAnalysisStatus(s,message);
+ };
+ const cancelled=()=>window._hitiqAiCancel.has(key)||!data.sessions.includes(s)||
+  s.videoId!==videoId||s.videoRevision!==videoRevision||s.sport!==sport||
+  (!background&&(!player.isConnected||document.getElementById('page-history').classList.contains('hidden')));
+ const originalTime=player.currentTime,wasPlaying=!player.paused,oldRate=player.playbackRate;
+ let landmarker;
+ s.swingTimingMode='ai';s.swingTimingOpen=true;
+ status('Opening video…');
+ if(!background){
+  player.pause();
+  hitiqClearPlaybackStops(player);
+ }
+ try{
+  await waitForSwingVideo(video);
+  if(cancelled())return;
+  const finiteRange=value=>value!==null&&value!==undefined&&value!==''&&Number.isFinite(Number(value));
+  const hasRange=(scope==='range'||video.duration>8)&&finiteRange(s.swingRangeStart)&&
+   finiteRange(s.swingRangeEnd)&&Number(s.swingRangeEnd)>Number(s.swingRangeStart);
+  const fallbackStart=video.duration<=8?0:Math.max(0,Math.min(originalTime-2,video.duration-5));
+  const scanStart=hasRange?Math.max(0,Number(s.swingRangeStart)):fallbackStart;
+  const scanEnd=Math.min(video.duration,hasRange?Number(s.swingRangeEnd):fallbackStart+8);
+  const duration=scanEnd-scanStart;
+  if(duration<=0||duration>8)throw new Error('Choose a valid clip range of 8 seconds or less.');
+  status('Loading the pose model…');
+  const vision=await import('./vision/vision_bundle.mjs');
+  const fileset=await vision.FilesetResolver.forVisionTasks('./vision/wasm');
+  landmarker=await vision.PoseLandmarker.createFromOptions(fileset,{
+   baseOptions:{modelAssetPath:'./pose_landmarker_lite.task',delegate:'CPU'},runningMode:'VIDEO',numPoses:3
+  });
+  await seekSwingFrame(video,scanStart);
+  if(cancelled())return;
+  let inferenceOffset=0;
+  let target=swingHitterTarget(landmarker,video,0);
+  // The first decoded frame can be occluded or miss an otherwise visible hitter.
+  for(const offset of [0.12,0.25,0.40]){
+   if(target||scanStart+offset>=scanEnd)break;
+   await seekSwingFrame(video,scanStart+offset);
+   if(cancelled())return;
+   inferenceOffset=Math.round(offset*1000);
+   target=swingHitterTarget(landmarker,video,inferenceOffset);
+  }
+  if(!target){
+   if(!player.isConnected||document.getElementById('page-history').classList.contains('hidden')){
+    throw new Error('Open this video and select the hitter to continue.');
+   }
+   status('Tap the hitter’s torso in the video to select them.');
+   player.pause();
+   if(background)await seekSwingFrame(player,scanStart);
+   player.closest('.session-video')?.querySelector('.video-annotation-overlay.drawing')?.classList.remove('drawing');
+   target=await new Promise(resolve=>{
+    const timer=setInterval(()=>{if(cancelled())finish(null);},100);
+    const timeout=setTimeout(()=>finish(null),60000);
+    function finish(value){
+     clearInterval(timer);clearTimeout(timeout);player.removeEventListener('click',pick,true);resolve(value);
+    }
+    function pick(event){
+     const r=player.getBoundingClientRect();
+     const w=Math.min(r.width,r.height*video.videoWidth/video.videoHeight);
+     const h=w*video.videoHeight/video.videoWidth;
+     const x=(event.clientX-r.left-(r.width-w)/2)/w,y=(event.clientY-r.top-(r.height-h)/2)/h;
+     if(x<0||x>1||y<0||y>1)return;
+     event.preventDefault();event.stopImmediatePropagation();finish({x,y});
+    }
+    player.addEventListener('click',pick,true);
+    player.scrollIntoView({block:'center'});
+   });
+  }
+  if(cancelled())return;
+  if(!target)throw new Error('Hitter selection timed out.');
+  const step=1/30,samples=[];
+  const identity={anchor:null,previous:null,vx:0,vy:0,time:0,accepted:0,rejected:0,inferenceOffset};
+  const identityCanvas=document.createElement('canvas');
+  identityCanvas.width=video.videoWidth;identityCanvas.height=video.videoHeight;
+  const identityCtx=identityCanvas.getContext('2d',{willReadFrequently:true});
+  const aspect=video.videoWidth/video.videoHeight;
+  let previousGrip=null;
+  status('Scanning hitter and bat… 0%');
+  const firstScanFrame=Math.max(0,Math.ceil(scanStart/step));
+  for(let frame=firstScanFrame;frame*step<scanEnd;frame++){
+   if(cancelled())return;
+   const time=Math.min(scanEnd-0.001,frame*step+step/2),offset=time-scanStart;
+   await seekSwingFrame(video,time);
+   if(cancelled())return;
+   const result=hitiqFocusedInference(landmarker,video,target,identity,time);
+   identityCtx.drawImage(video,0,0);
+   const candidates=(result.landmarks||[]).map(lm=>{
+    const torso=[11,12,23,24].map(i=>lm[i]);
+    if(torso.some(p=>!p||p.visibility<0.25))return null;
+    const center={x:torso.reduce((n,p)=>n+p.x/4,0),y:torso.reduce((n,p)=>n+p.y/4,0)};
+    const scale=Math.hypot((torso[0].x+torso[1].x-torso[2].x-torso[3].x)/2,
+     (torso[0].y+torso[1].y-torso[2].y-torso[3].y)/2);
+    if(scale<0.008)return null;
+    const width=identityCanvas.width,height=identityCanvas.height;
+    const x=Math.max(0,Math.min(width-1,Math.round((center.x-scale*0.175)*width)));
+    const y=Math.max(0,Math.min(height-1,Math.round((center.y-scale*0.175)*height)));
+    const w=Math.max(1,Math.min(width-x,Math.round(scale*width*0.35)));
+    const h=Math.max(1,Math.min(height-y,Math.round(scale*height*0.35)));
+    const pixels=identityCtx.getImageData(x,y,w,h).data;
+    const hist=Array(12).fill(0);
+    for(let k=0;k<pixels.length;k+=4)for(let c=0;c<3;c++)hist[c*4+(pixels[k+c]>>6)]++;
+    return {lm,center,scale,signature:hist.map(value=>value/(pixels.length*0.75))};
+   }).filter(Boolean);
+   const chosen=hitiqChoosePerson(candidates,target,identity,time);
+   let grip=null,shoulder=null;
+   if(chosen){
+    const point=(ids,visibility=0.35)=>{
+     const visible=ids.map(i=>chosen.lm[i]).filter(p=>p?.visibility>visibility&&p.x>=0&&p.x<=1&&p.y>=0&&p.y<=1);
+     if(visible.length!==ids.length)return null;
+     return {x:visible.reduce((a,p)=>a+p.x/ids.length,0),y:visible.reduce((a,p)=>a+p.y/ids.length,0)};
+    };
+    shoulder=point([11,12]);
+    const wrists=[point([15]),point([16])].filter(Boolean);
+    grip=wrists[0]||null;
+    const wristDistance=wrists.length===2?Math.hypot((wrists[0].x-wrists[1].x)*aspect,wrists[0].y-wrists[1].y):0;
+    if(wrists.length===2){
+     if(wristDistance<chosen.scale*0.8)grip=point([15,16]);
+     else if(previousGrip){
+      const distance=p=>Math.hypot((p.x-previousGrip.x)*aspect,p.y-previousGrip.y);
+      grip=distance(wrists[1])<distance(wrists[0])?wrists[1]:wrists[0];
+     }
+    }
+    if(grip)previousGrip=grip;
+    samples.push({t:time,w:point([15,16]),sh:shoulder,hip:point([23,24]),ank:point([27,28]),
+     ankL:point([27]),ankR:point([28]),head:point([0]),shL:point([11]),shR:point([12]),
+     hipL:point([23]),hipR:point([24]),grip,torsoScale:chosen.scale,wristL:point([15],0.55),wristR:point([16],0.55)});
+   }
+   if(frame%15===0)status(`Scanning hitter and bat… ${Math.min(99,Math.round(offset/duration*100))}%`);
+  }
+  const hasPose=samples.length>=8;
+  if(!hasPose&&!target.shoulder)throw new Error('The scan could not track enough hitter frames.');
   const dist=(a,b)=>a&&b?Math.hypot(a.x-b.x,a.y-b.y):0;
   const angle=(a,b)=>a&&b?Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI:null;
-  const midpoint=(a,b)=>a&&b?{x:(a.x+b.x)/2,y:(a.y+b.y)/2}:null;
   const wrapAngle=d=>{if(d===null)return 0;while(d>180)d-=360;while(d< -180)d+=360;return d};
   const bodyScale=f=>f?.head&&f?.ank?dist(f.head,f.ank):null;
   samples.forEach((f,i)=>{const prev=samples[Math.max(0,i-1)];f.motion=dist(f.w,prev.w)*1.1+dist(f.sh,prev.sh)+dist(f.hip,prev.hip)+dist(f.ank,prev.ank)*0.8;f.handHeight=f.w?.y??0.5;f.stride=dist(f.ank,samples[0].ank);f.arm=f.w&&f.sh?dist(f.w,f.sh):0;f.shoulderAngle=angle(f.shL,f.shR);f.hipAngle=angle(f.hipL,f.hipR);f.trunkAngle=angle(f.hip,f.sh);});
   const peak=(from,to,fn)=>{let best=null;for(const f of samples){if(f.t<from||f.t>to)continue;const v=fn(f);if(v!==null&&v!==undefined&&Number.isFinite(v)&&(!best||v>best.v))best={t:f.t,v}}return best?.t??null};
   const baseline=Math.max(0.008,...samples.slice(1,Math.min(6,samples.length)).map(f=>f.motion||0));let movement=samples.find(f=>f.t>scanStart+0.05&&f.motion>Math.max(0.018,baseline*1.8))?.t??null;
   if(movement===null)movement=samples.reduce((best,f)=>!best||(f.motion||0)>best.v?{t:f.t,v:f.motion||0}:best,null)?.t??scanStart;
-  const end=samples[samples.length-1].t;const start=Math.max(scanStart,movement);const stride=peak(start,Math.min(end,start+Math.max(0.25,duration*0.65)),f=>f.stride||0);const launch=peak(stride??start,end,f=>f.motion||0);const contact=launch===null?null:Math.min(end,launch+step);
+  const end=samples.at(-1)?.t??scanEnd;const start=Math.max(scanStart,movement);const stride=peak(start,Math.min(end,start+Math.max(0.25,duration*0.65)),f=>f.stride||0);const launch=peak(stride??start,end,f=>f.motion||0);
   const validScales=samples.map(bodyScale).filter(v=>v&&v>0.05);const scale=validScales.length?validScales.sort((a,b)=>a-b)[Math.floor(validScales.length/2)]:0.5;
   const handPath=samples.slice(1).reduce((sum,f,i)=>sum+dist(f.w,samples[i].w),0);
   const headStart=samples.find(f=>f.head)?.head;const headDrift=Math.max(0,...samples.map(f=>dist(f.head,headStart)));
-  const ankleStart=midpoint(samples[0].ank,samples[0].ank);const ankleMoves=samples.map(f=>dist(f.ank,ankleStart));
+  const ankleStart=samples[0]?.ank;const ankleMoves=samples.map(f=>dist(f.ank,ankleStart));
   const angleRange=key=>{const vals=samples.map(f=>f[key]).filter(v=>v!==null&&Number.isFinite(v));if(vals.length<2)return 0;const base=vals[0];return Math.max(...vals.map(v=>Math.abs(wrapAngle(v-base))))};
   const trunkAngles=samples.map(f=>f.trunkAngle).filter(v=>v!==null&&Number.isFinite(v));const trunkRange=trunkAngles.length>1?Math.max(...trunkAngles)-Math.min(...trunkAngles):0;
-  const metrics={handPathBodyLengths:handPath/scale,headDriftPct:(headDrift/scale)*100,lowerBodyDisplacementPct:(Math.max(0,...ankleMoves)/scale)*100,shoulderLineChangeDeg:angleRange('shoulderAngle'),hipLineChangeDeg:angleRange('hipAngle'),trunkLeanRangeDeg:Math.abs(trunkRange)};
-  const proposed={firstMovement:movement,contact};
-  if(!s.swingTimingEvents)s.swingTimingEvents={};const estimated=[];for(const [key,value] of Object.entries(proposed)){if(value!==null&&Number.isFinite(value)){s.swingTimingEvents[key]=Number(value.toFixed(3));estimated.push(key)}}
-  s.swingTimingAI={message:`Selected-swing scan complete. Movement metrics are rough 2D estimates; verify timing markers manually.`,estimated,metrics,frames:samples,frameCount:samples.length,scannedAt:new Date().toISOString()};persistSwingAnnotationData();renderSwingTiming(id);
- }catch(err){console.error('HITIQ AI phase scan:',err);s.swingTimingAI={message:'AI scan could not run. This feature needs an internet connection to load the pose model; use manual markers or try again on GitHub Pages in a modern browser.',estimated:[]};persistSwingAnnotationData();renderSwingTiming(id);}
- finally{video.pause();try{video.currentTime=Math.min(originalTime,Number.isFinite(video.duration)?video.duration:originalTime)}catch(e){}video.playbackRate=oldRate;if(wasPlaying)video.play().catch(()=>{});window._hitiqAiScanning.delete(String(id));window._hitiqAiCancel?.delete(String(id));}
+  const metrics=hasPose?{handPathBodyLengths:handPath/scale,headDriftPct:(headDrift/scale)*100,lowerBodyDisplacementPct:(Math.max(0,...ankleMoves)/scale)*100,shoulderLineChangeDeg:angleRange('shoulderAngle'),hipLineChangeDeg:angleRange('hipAngle'),trunkLeanRangeDeg:Math.abs(trunkRange)}:null;
+  // Localize the swing from sustained torso movement. This avoids long setup segments
+  // where a fence rail, the arms or another player's equipment can resemble a bat.
+  const bodyFrames=hasPose?samples.filter(f=>f.sh&&f.hip):[];
+  let swingCenter=launch??scanStart,bodyMotion=0;
+  for(const sample of bodyFrames){
+   const next=bodyFrames.find(f=>f.t>=sample.t+0.30&&f.t<=sample.t+0.48);
+   if(!next)continue;
+   const delta=p=>Math.hypot((next[p].x-sample[p].x)*aspect,next[p].y-sample[p].y);
+   const motion=(delta('hip')+delta('sh'))/(next.t-sample.t);
+   if(motion>bodyMotion){bodyMotion=motion;swingCenter=(next.t+sample.t)/2;}
+  }
+  const batStart=bodyFrames.length?Math.max(scanStart,swingCenter-0.58):scanStart;
+  const stableScales=bodyFrames.map(f=>f.torsoScale).sort((a,b)=>a-b);
+  const torsoScale=stableScales[Math.floor(stableScales.length/2)]??target.scale;
+  const swingGuide=time=>{
+   const before=bodyFrames.findLast(f=>f.t<=time),after=bodyFrames.find(f=>f.t>time);
+   const nearest=before&&after?(time-before.t<after.t-time?before:after):(before||after);
+   let shoulder=target.shoulder,grip=null;
+   if(nearest&&Math.abs(nearest.t-time)<=0.66){
+    shoulder=before&&after&&after.t-before.t<=0.66?{
+     x:before.sh.x+(after.sh.x-before.sh.x)*(time-before.t)/(after.t-before.t),
+     y:before.sh.y+(after.sh.y-before.sh.y)*(time-before.t)/(after.t-before.t)
+    }:nearest.sh;
+    grip=Math.abs(nearest.t-time)<0.041?nearest.grip:null;
+   }
+   return {shoulder,grip,scale:torsoScale};
+  };
+  const captureSwingEvidence=async(from,to)=>{
+   const batFrames=[],observeBat=HITIQBatTrail.createDetector();
+   const ball=HITIQContactMetrics.createBallObserver(video.videoWidth,video.videoHeight);
+   for(let frame=Math.max(firstScanFrame,Math.ceil(from/step));frame*step<to;frame++){
+    if(cancelled())return null;
+    const time=Math.min(to-0.001,(frame+0.5)*step);
+    await seekSwingFrame(video,time);
+    if(cancelled())return null;
+    const {shoulder,grip}=swingGuide(time);
+    ball.capture(video,time,shoulder?{shoulder,scale:torsoScale}:undefined);
+    if(shoulder)batFrames.push({time,candidates:observeBat(video,time,grip,torsoScale,shoulder)});
+   }
+   return {batFrames,ball};
+  };
+  status('Tracking the ball and bat through the swing…');
+  const evidence=await captureSwingEvidence(batStart,scanEnd);
+  if(!evidence)return;
+  const {ball}=evidence;
+  let {batFrames}=evidence;
+  let contactTransient=null;
+  const measure=(trail,observations,hint,cageRecovery)=>HITIQContactMetrics.estimate(ball.frames,trail,samples,
+   ball.width,ball.height,s.sport,observations,hint,contactTransient,cageRecovery);
+  const fields=['ev','launch','distance','handSpeed','batSpeed'];
+  const coverage=value=>fields.filter(field=>Number.isFinite(value?.[field])).length;
+  let batTrail=HITIQBatTrail.findSwing(batFrames,aspect);
+  let result=measure(batTrail),recoveredBarrel=false;
+  const unlinked=result?[]:batFrames.flatMap(f=>f.candidates.filter(b=>b.score>=42)
+   .map(({grip,barrel,score})=>({t:f.time,grip,barrel,score})));
+  if(unlinked.length)result=measure(batTrail,unlinked,undefined,true);
+  const unresolvedHint=result?null:HITIQContactMetrics.contactHint(ball.frames,bodyFrames,ball.width,ball.height,target);
+  if((result?.cageView||unresolvedHint?.cageView)&&video.duration<=8){
+   const source=analysisBlob??(await getStoredVideo(videoId).catch(()=>null))?.blob;
+   contactTransient=await findContactTransient(source,result?.contact??unresolvedHint.t);
+   if(cancelled())return;
+   if(Number.isFinite(contactTransient)){
+    result=measure(batTrail,unlinked.length?unlinked:undefined,unresolvedHint??undefined,Boolean(unlinked.length))??result;
+   }
+  }
+  if(result?.verifiedBarrel){
+   const {verifiedBarrel,...estimates}=result;
+   batTrail=[...batTrail.filter(p=>p.t<verifiedBarrel.t),verifiedBarrel,...batTrail.filter(p=>p.t>verifiedBarrel.t)];
+   result=estimates;
+   recoveredBarrel=true;
+  }
+  if(coverage(result)<fields.length){
+   const hint=unresolvedHint??HITIQContactMetrics.contactHint(ball.frames,bodyFrames,ball.width,ball.height,target);
+   const reference=hint?bodyFrames.filter(f=>f.t>=hint.t-0.82&&f.t<=hint.t-0.40):[];
+   if(reference.length>=3||hint&&target.shoulder){
+    status('Checking the barrel and ball again near contact…');
+    const middle=values=>values.sort((a,b)=>a-b)[Math.floor(values.length/2)];
+    const center=reference.length>=3?{x:middle(reference.map(f=>f.sh.x)),y:middle(reference.map(f=>f.sh.y))}:target.shoulder;
+    const size=(reference.length>=3?middle(reference.map(f=>f.torsoScale)):target.scale)*1.04;
+    const toward={x:(hint.point.x/ball.width-center.x)*aspect,y:hint.point.y/ball.height-center.y};
+    const length=Math.hypot(toward.x,toward.y)||1;
+    const guides=[0.24,0.38].map(shift=>({
+     center:{x:center.x+size*shift*toward.x/(length*aspect),y:center.y+size*shift*toward.y/length},
+     detect:HITIQBatTrail.createDetector(),frames:[]
+    }));
+    const start=Math.max(firstScanFrame,Math.ceil((hint.t-0.67)/step));
+    const end=Math.min(scanEnd,hint.t+0.34);
+    for(let frame=start;(frame+0.5)*step<end;frame++){
+     if(cancelled())return;
+     const time=(frame+0.5)*step;
+     await seekSwingFrame(video,time);
+     if(cancelled())return;
+     for(const guide of guides){
+      guide.frames.push({time,candidates:guide.detect(video,time,null,size,guide.center)});
+     }
+    }
+    const observations=[...batFrames,...guides.flatMap(guide=>guide.frames)]
+     .filter(f=>Math.abs(f.time-hint.t)<=0.16).flatMap(f=>
+      f.candidates.map(({grip,barrel,score})=>({t:f.time,grip,barrel,score})));
+    for(const guide of guides){
+     const retryTrail=HITIQBatTrail.findSwing(guide.frames,aspect);
+     const retry=measure(retryTrail,observations,hint);
+     if(coverage(retry)<=coverage(result)||result&&Math.abs(retry.contact-result.contact)>0.06)continue;
+     const {batBlurObservation,batBlurAfter,...estimates}=retry;
+     batTrail=batBlurObservation
+      ? [...retryTrail.filter(p=>p.t<batBlurObservation.t),batBlurObservation,
+        batBlurAfter,...retryTrail.filter(p=>p.t>batBlurAfter.t)]
+      : retryTrail;
+     result=estimates;
+     recoveredBarrel=true;
+    }
+   }
+  }
+  // A quick swing can precede the strongest torso movement, especially when the hitter resets.
+  if(!result&&batStart-scanStart>=0.19){
+   status('Checking earlier frames for a swing…');
+   const earlier=await captureSwingEvidence(scanStart,Math.min(scanEnd,batStart+0.20));
+   if(!earlier)return;
+   const earlierTrail=HITIQBatTrail.findSwing(earlier.batFrames,aspect);
+   const earlierResult=HITIQContactMetrics.estimate(earlier.ball.frames,earlierTrail,samples,
+    earlier.ball.width,earlier.ball.height,s.sport);
+   // An extra search has more chances to link unrelated movement. Require scale
+   // and a supported speed before accepting a new contact from this window.
+   const supported=Number.isFinite(earlierResult?.ev)||Number.isFinite(earlierResult?.batSpeed);
+   const visible=trail=>HITIQBatTrail.throughContact(trail,undefined,aspect).points.length>1;
+   if(supported||visible(earlierTrail)&&!visible(batTrail)){
+    batFrames=earlier.batFrames;
+    batTrail=earlierTrail;
+    result=supported?earlierResult:null;
+    recoveredBarrel=true;
+    if(batTrail.length)movement=Math.min(movement,batTrail[0].t);
+   }
+  }
+  if(result?.cageView){
+   const distance=(a,b)=>Math.hypot((a.x-b.x)*aspect,a.y-b.y);
+   const point=result.contactPoint;
+   const time=result.contact;
+   const matchedAfter=batFrames.some(f=>f.time>=time-0.008&&f.time<=time+0.08&&f.candidates.some(
+    candidate=>candidate.score>=32&&distance(candidate.barrel,point)<=0.075));
+   const findPair=anchor=>{
+    if(!anchor)return null;
+    for(const frame of batFrames.filter(f=>f.time<anchor.t&&anchor.t-f.time<=0.075).reverse()){
+     const preceding=frame.candidates.find(candidate=>candidate.score>=40&&
+      distance(candidate.grip,anchor.grip)<=torsoScale*0.57&&distance(candidate.barrel,anchor.barrel)<=torsoScale*0.45);
+     if(preceding)return [{t:frame.time,grip:preceding.grip,barrel:preceding.barrel},anchor];
+    }
+    return null;
+   };
+   let pair=findPair(batTrail.find(p=>p.t===result.batBlurStart));
+   if(!pair&&matchedAfter){
+    const before=batFrames.filter(f=>time-f.time>=0.045&&time-f.time<=0.14).reverse();
+    for(const frame of before){
+     for(const candidate of frame.candidates){
+      if(candidate.score<46||distance(candidate.barrel,point)<0.07)continue;
+      pair=findPair({t:frame.time,grip:candidate.grip,barrel:candidate.barrel});
+      if(pair)break;
+     }
+     if(pair)break;
+    }
+   }
+   if(pair){
+    const [pre,anchor]=pair;
+    result.batBlurStart=anchor.t;
+    batTrail=[...batTrail.filter(p=>p.t<pre.t),pre,anchor,...batTrail.filter(p=>p.t>anchor.t)];
+   }
+  }
+  let nativeScan;
+  if(video.requestVideoFrameCallback){
+   const flightHint=result||unresolvedHint?null:HITIQContactMetrics.contactHint(ball.frames,bodyFrames,ball.width,ball.height,target);
+   let fastestBarrel=0,barrelTime;
+   for(let i=2;i<batTrail.length;i++){
+    const a=batTrail[i-2],b=batTrail[i],elapsed=b.t-a.t;
+    if(elapsed>0.10)continue;
+    const speed=Math.hypot((a.barrel.x-b.barrel.x)*aspect,a.barrel.y-b.barrel.y)/elapsed;
+    if(speed>fastestBarrel){fastestBarrel=speed;barrelTime=batTrail[i-1].t;}
+   }
+   const focus=result?.contact??unresolvedHint?.t??flightHint?.t??barrelTime??launch??swingCenter;
+   const start=Math.max(scanStart,focus-0.29),end=Math.min(scanEnd,focus+0.26);
+   status('Checking source frames around contact…');
+   const native=await HITIQNativeImpact.scan(video,{start,end,guide:swingGuide,pose:samples,sport,
+    seek:seekSwingFrame,cancelled}).catch(error=>{console.warn('HITIQ source-frame pass:',error);return null;});
+   if(cancelled())return;
+   if(native){
+    const measured=native.result;
+    const sameContact=!result||measured&&Boolean(result.cageView)===Boolean(measured.cageView)&&
+     Math.abs(result.contact-measured.contact)<=0.065&&
+     Math.hypot((result.contactPoint.x-measured.contactPoint.x)*aspect,result.contactPoint.y-measured.contactPoint.y)<=0.060;
+    const keyFields=['ev','launch','batSpeed'];
+    const preservesMetrics=!result||keyFields.every(field=>!Number.isFinite(result[field])||Number.isFinite(measured?.[field]));
+    const applied=Boolean(measured&&sameContact&&preservesMetrics&&
+     (Number.isFinite(measured.ev)||Number.isFinite(measured.batSpeed)));
+    nativeScan={...native.timing,applied};
+    if(applied){
+     result={...measured,handSpeed:measured.handSpeed??result?.handSpeed??null,nativeFrameRate:native.timing.fps};
+     const first=native.trail[0];
+     const previous=batTrail.findLast(p=>p.t<first.t);
+     const joins=previous&&first.t-previous.t<=0.06&&
+      Math.hypot((previous.barrel.x-first.barrel.x)*aspect,previous.barrel.y-first.barrel.y)<=0.09;
+     batTrail=joins?[...batTrail.filter(p=>p.t<first.t),...native.trail]:native.trail;
+    }
+   }
+  }
+  const previousRange=previousAI?.scanRange;
+  const sameRange=previousRange?previousRange.start===scanStart&&previousRange.end===scanEnd
+   :scanStart===0&&scanEnd===video.duration;
+  if(!result&&previousPerformance&&sameRange){
+   const message='Rescan could not confirm contact. Previous estimates are still shown.';
+   s.swingTimingAI={...previousAI,message};
+   persistSwingAnnotationData();
+   updateAnalysisStatus(s,message);
+   renderSwingTiming(id);
+   return;
+  }
+  const performance=result?{...result,videoId,videoRevision,videoSize,sport}:null;
+  const proposed={firstMovement:hasPose?movement:null,contact:result?.contact};
+  if(!s.swingTimingEvents)s.swingTimingEvents={};
+  if(!result&&previousAI?.estimated?.includes('contact'))delete s.swingTimingEvents.contact;
+  const estimated=[];
+  for(const [event,value] of Object.entries(proposed)){
+   const saved=s.swingTimingEvents[event];
+   if(!Number.isFinite(value)||(Number.isFinite(saved)&&!previousAI?.estimated?.includes(event)))continue;
+   s.swingTimingEvents[event]=Number(value.toFixed(3));
+   estimated.push(event);
+  }
+  const trace=HITIQBatTrail.throughContact(batTrail,result?.contact,aspect,result?.contactPoint,
+   result?.batBlurStart,result?.cageView?0.14:undefined);
+  let message=trace.points.length>1||trace.bridge?'Scan complete. Bat movement is visible in the overlay.'
+   :'Scan complete. The video did not provide enough visible barrel movement to draw a continuous trail.';
+  if(result){
+   message+=' The scan found ball contact. Available estimates are above the video.';
+   if(coverage(result)<fields.length){
+    message+=' A dash means the video had insufficient tracking or scale for that measurement.';
+   }
+  }else if(batTrail.length){
+   message+=' Ball contact was too unclear for automatic performance estimates.';
+  }
+  s.swingTimingAI={message,estimated,metrics,frames:samples,batTrail,performance,...(nativeScan?{nativeScan}:{}),
+   scanRange:{start:scanStart,end:scanEnd},frameCount:samples.length,recoveredBarrel,
+   scannedAt:new Date().toISOString(),analysisVersion:SWING_ANALYSIS_VERSION};
+  persistSwingAnnotationData();
+  refreshSessionMetrics(id);
+  updateAnalysisStatus(s,result?performanceEstimateStatus(performance)
+   :'Analysis finished. The video did not confirm contact.');
+  window._hitiqVideoControllers?.[key]?.setBatTrail(true,background);
+  renderSwingTiming(id);
+ }catch(err){
+  console.error('HITIQ swing scan:',err);
+  if(!cancelled())status('Could not complete the scan. '+(err?.message||'Try again with the video loaded.'));
+ }finally{
+  landmarker?.close();
+  if(window._hitiqAiCancel.has(key)&&player.isConnected)status('Scan stopped. Your previous results were kept.');
+  window._hitiqAiScanning.delete(key);
+  window._hitiqAiCancel.delete(key);
+  if(!window._hitiqAiScanning.size&&pendingAutomaticAnalysis){
+   const queued=pendingAutomaticAnalysis;
+   pendingAutomaticAnalysis=null;
+   queueAutomaticAnalysis(queued.session,queued.video,queued.blob);
+  }
+  if(background){
+   video.pause();
+   video.removeAttribute('src');
+   video.load();
+   video.remove();
+   URL.revokeObjectURL(analysisURL);
+  }
+  const currentSummary=document.getElementById('session-timing-summary-'+key);
+  if(currentSummary){
+   const analysisStatus=currentSummary.closest('.session-card')?.querySelector('.analysis-status')?.textContent;
+   updateAnalysisStatus(s,analysisStatus);
+  }
+  if(player.isConnected){
+   if(!background){
+    player.pause();
+    try{player.currentTime=Math.min(originalTime,player.duration);}catch(err){}
+    player.playbackRate=oldRate;
+    if(wasPlaying)player.play().catch(()=>{});
+   }
+  }
+ }
 }
 
 
@@ -1174,4 +2002,19 @@ document.getElementById('importInput').addEventListener('change',async e=>{const
 document.getElementById('resetData').addEventListener('click',()=>{if(confirm('This permanently clears HITIQ data saved in this browser. Export a backup first.')){localStorage.removeItem(KEY);data={players:[{id:'p1',name:'My Player',team:'',sport:'Both',role:'Player'}],sessions:[],isPro:false,aiUsed:0,aiMonth:new Date().toISOString().slice(0,7)};save()}});
 render();
 if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script><script type="module">
+if(new URLSearchParams(location.search).has('diagnostics')){
+ const panel=document.createElement('section');panel.style.cssText='position:fixed;inset:12px;z-index:99999;background:#101820;color:white;padding:24px;overflow:auto';
+ panel.innerHTML='<h2>HITIQ AI diagnostics</h2><button id="hitiqProbe">Run pose engine test</button><p id="hitiqProbeResult" role="status">Ready</p><label>Optional test image <input id="hitiqProbeImage" type="file" accept="image/*"></label>';document.body.append(panel);
+ panel.insertAdjacentHTML('beforeend', `<hr><h3>Automated footage inference</h3><label>Direct HTTPS video URL <input id="testVideoUrl" type="url" style="width:100%"></label><label>Or local footage <input id="testVideoFile" type="file" accept="video/*"></label><button id="testVideoRun">Run video inference</button><button id="testVideoStop">Stop</button><button id="testExport" disabled>Export diagnostic report</button><p>For hitter isolation, select a local video and tap the hitter torso when prompted.</p><label><input type="checkbox" id="testLock" checked disabled> Test selected hitter only</label><pre id="testVideoReport" role="status" style="white-space:pre-wrap;max-height:220px;overflow:auto"></pre><video id="testVideo" muted playsinline controls style="max-width:100%;max-height:280px"></video><p>Annotated preview (use video controls above to scrub)</p><p id="testOverlayStatus" role="status"></p><canvas id="testOverlay" style="width:100%;height:auto;display:block"></canvas>`);
+ const get=id=>document.getElementById(id); let cancelled=false,retainedUrl=null;
+ get('testVideoStop').onclick=()=>{cancelled=true};get('testExport').onclick=()=>{const url=URL.createObjectURL(new Blob([get('testVideoReport').textContent],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='HITIQ-V1.85.1-diagnostics.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+ get('testVideoRun').onclick=async()=>{const btn=get('testVideoRun'),out=get('testVideoReport'),video=get('testVideo');let model,objectUrl;btn.disabled=true;get('testExport').disabled=true;cancelled=false;video.ontimeupdate=null;video.onseeked=null;video.onplay=null;if(retainedUrl){URL.revokeObjectURL(retainedUrl);retainedUrl=null;}try{
+ const file=get('testVideoFile').files[0];let blob=file;if(!blob){if(!get('testVideoUrl').value.trim())throw Error('Select local footage or enter a direct HTTPS video URL');const url=new URL(get('testVideoUrl').value);if(url.protocol!=='https:')throw Error('HTTPS video URL required');out.textContent='Downloading footage';const response=await fetch(url,{credentials:'omit',signal:AbortSignal.timeout(30000)});if(!response.ok)throw Error('HTTP '+response.status);blob=await response.blob();if(!blob.type.startsWith('video/'))throw Error('URL must return a video file, not a sharing page');}if(blob.size>100*1024*1024)throw Error('Video exceeds 100 MB');objectUrl=URL.createObjectURL(blob);
+ const wait=(event,action)=>new Promise((resolve,reject)=>{const cleanup=()=>{clearTimeout(timer);video.removeEventListener(event,ok);video.removeEventListener('error',fail)};const ok=()=>{cleanup();resolve()};const fail=()=>{cleanup();reject(Error('Video '+event+' failed'))};const timer=setTimeout(fail,15000);video.addEventListener(event,ok,{once:true});video.addEventListener('error',fail,{once:true});action()});await wait('loadeddata',()=>{video.src=objectUrl;video.load()});if(!Number.isFinite(video.duration)||video.duration<=0)throw Error('Invalid video duration');
+ out.textContent='Initializing video model';const v=await import('./vision/vision_bundle.mjs');const f=await v.FilesetResolver.forVisionTasks('./vision/wasm');model=await v.PoseLandmarker.createFromOptions(f,{baseOptions:{modelAssetPath:'./pose_landmarker_lite.task',delegate:'CPU'},runningMode:'VIDEO',numPoses:3});const canvas=get('testOverlay');canvas.width=video.videoWidth;canvas.height=video.videoHeight;const ctx=canvas.getContext('2d');let frames=0,detected=0,multiple=0,counts=[],accepted=0,reasons={},lastAccepted=null;const history=[];const lock=true;let target=null;const state={anchor:null,previous:null,vx:0,vy:0,time:0,accepted:0,rejected:0};if(lock){ctx.drawImage(video,0,0);out.textContent="Tap hitter torso on the image below";canvas.scrollIntoView({block:"center"});target=await new Promise(resolve=>{const pick=e=>{const b=canvas.getBoundingClientRect();finish({x:(e.clientX-b.left)/b.width,y:(e.clientY-b.top)/b.height})};const timer=setInterval(()=>{if(cancelled)finish(null)},100);const timeout=setTimeout(()=>finish(null),60000);function finish(v){clearInterval(timer);clearTimeout(timeout);canvas.removeEventListener("click",pick);resolve(v)}canvas.addEventListener("click",pick)});if(!target)throw Error("Selection cancelled or timed out");}const end=Math.min(video.duration-0.04,10);for(let t=0;t<=end&&!cancelled;t+=1/30){if(Math.abs(video.currentTime-t)>0.005)await wait('seeked',()=>video.currentTime=t);const r=hitiqFocusedInference(model,video,target,state,t);frames++;const poses=r.landmarks||[];if(poses.some(p=>p.length===33))detected++;if(poses.length>1)multiple++;counts.push({time:+t.toFixed(2),poses:poses.length,landmarks:poses.map(p=>p.length)});ctx.drawImage(video,0,0);let shown=poses;if(lock){const candidates=poses.map(lm=>{const a=[11,12,23,24].map(i=>lm[i]);if(a.some(p=>!p||p.visibility<.25))return null;const center={x:a.reduce((n,p)=>n+p.x,0)/4,y:a.reduce((n,p)=>n+p.y,0)/4};const scale=Math.hypot((a[0].x+a[1].x-a[2].x-a[3].x)/2,(a[0].y+a[1].y-a[2].y-a[3].y)/2);if(scale<.008)return null;return {lm,center,scale,shape:[[11,12],[23,24],[11,23],[12,24]].map(([i,j])=>Math.hypot(lm[i].x-lm[j].x,lm[i].y-lm[j].y)/scale),signature:(()=>{const x=Math.max(0,Math.min(canvas.width-1,Math.round(center.x*canvas.width-scale*canvas.width*.175))),y=Math.max(0,Math.min(canvas.height-1,Math.round(center.y*canvas.height-scale*canvas.width*.175)));const w=Math.max(1,Math.min(canvas.width-x,Math.round(scale*canvas.width*.35))),h=Math.max(1,Math.min(canvas.height-y,Math.round(scale*canvas.height*.35)));const pixels=ctx.getImageData(x,y,w,h).data;const hist=Array(12).fill(0);for(let k=0;k<pixels.length;k+=4){for(let j=0;j<3;j++)hist[j*4+Math.min(3,pixels[k+j]>>6)]++}return hist.map(v=>v/(pixels.length/4*3));})()}}).filter(Boolean);const chosen=hitiqChoosePerson(candidates,target,state,t);shown=chosen?[chosen.lm]:[];if(chosen)accepted++;else reasons[state.reason]=(reasons[state.reason]||0)+1;counts.at(-1).identity=state.reason;counts.at(-1).visualCenter=state.visualCenter||null;counts.at(-1).candidateCenters=candidates.map(c=>({x:c.center.x,y:c.center.y,scale:c.scale}));counts.at(-1).selectedCenter=chosen?.center||null;counts.at(-1).appearanceReferences=state.references?.length||0;counts.at(-1).rivalReferences=state.rivals?.length||0;}history.push({t,poses:shown,raw:poses,reason:state.reason});for(const pose of shown){ctx.fillStyle='#00ff88';for(const p of pose){if((p.visibility??1)<0.5)continue;ctx.beginPath();ctx.arc(p.x*canvas.width,p.y*canvas.height,3,0,Math.PI*2);ctx.fill()}}if(shown.length)lastAccepted=ctx.getImageData(0,0,canvas.width,canvas.height);out.textContent=JSON.stringify({status:cancelled?'Stopped':'Running',frames,detected,multiple,last:counts.at(-1)},null,2);await new Promise(r=>setTimeout(r,0));}const recovered=0;const paint=()=>{const frame=history[Math.round(video.currentTime*30)];const n=hitiqPaintDiagnostic(ctx,video,frame&&Math.abs(frame.t-video.currentTime)<=.04?frame:null);get("testOverlayStatus").textContent=n?`Tracking: ${n} landmarks${frame?.recovered?" (provisional recovery)":""}`:"Hitter temporarily lost - no landmarks shown"};video.ontimeupdate=paint;video.onseeked=paint;video.onplay=()=>{const tick=()=>{paint();if(!video.paused&&!video.ended)requestAnimationFrame(tick);};requestAnimationFrame(tick);};retainedUrl=objectUrl;objectUrl=null;const inspect=history.find(f=>f.poses.length);if(inspect&&Math.abs(video.currentTime-inspect.t)>.005)await wait("seeked",()=>video.currentTime=inspect.t);paint();out.textContent=JSON.stringify({status:cancelled?'Stopped':detected?'Inference executed':'No poses detected',frames,detected,multiple,selectedHitterFrames:lock?accepted:null,rejectedFrames:lock?frames-accepted:null,rejectionReasons:reasons,visualTracking:"Independent RGB template; diagnostic only, no rejection or crop influence",cropFrames:state.cropFrames||0,recoveredFrames:recovered,provisionalCoverage:lock?(accepted+recovered)/Math.max(1,frames):null,overlayNote:"Green: confident landmarks; amber: lower confidence or tracking unavailable. Recovery candidates are provisional, excluded from accepted count.",counts,accuracy:'Not measured; requires labeled ground truth'},null,2);get('testExport').disabled=false;
+ }catch(e){out.textContent='FAIL: '+String(e)}finally{model?.close();video.pause();if(objectUrl){video.removeAttribute('src');video.load();URL.revokeObjectURL(objectUrl);}btn.disabled=false}};
+ const auto=new URLSearchParams(location.search).get('video');if(auto){get('testVideoUrl').value=auto;get('testVideoRun').click()}
+ document.getElementById('hitiqProbe').onclick=async()=>{const out=document.getElementById('hitiqProbeResult');let model;try{out.textContent='Loading runtime';const v=await import('./vision/vision_bundle.mjs');out.textContent='Loading WASM and pose model';const f=await v.FilesetResolver.forVisionTasks('./vision/wasm');model=await v.PoseLandmarker.createFromOptions(f,{baseOptions:{modelAssetPath:'./pose_landmarker_lite.task',delegate:'CPU'},runningMode:'IMAGE',numPoses:3});out.textContent='PASS: pose model initialized';const file=document.getElementById('hitiqProbeImage').files[0];if(file){const bitmap=await createImageBitmap(file);try{const r=model.detect(bitmap);out.textContent+='; inference executed; poses: '+r.landmarks.length;}finally{bitmap.close();}}}catch(e){out.textContent='FAIL: '+String(e);console.error(e);}finally{model?.close();}};
+}
 </script></body></html>
