@@ -42,13 +42,13 @@ async function run() {
       v.addEventListener('play', () => {
         const version=data.sessions[0].swingTimingAI.analysisVersion;
         reviewStarts.push({ time: v.currentTime, version });
-        if(version===1864)v.playbackRate=0.25;
+        if(version===1865)v.playbackRate=0.25;
       });
     });
     await page.locator('.video-play-toggle').click();
     await page.waitForFunction(() => document.querySelector('.session-card video')?.ended);
-    await page.waitForFunction(() => data.sessions[0]?.swingTimingAI?.analysisVersion === 1864, null, { timeout: 120000 });
-    await page.waitForFunction(() => reviewStarts.some(start => start.version === 1864 && start.time < 0.12));
+    await page.waitForFunction(() => data.sessions[0]?.swingTimingAI?.analysisVersion === 1865, null, { timeout: 120000 });
+    await page.waitForFunction(() => reviewStarts.some(start => start.version === 1865 && start.time < 0.12));
     await page.waitForFunction(() => {
       const v=document.querySelector('.session-card video'),c=document.querySelector('.video-annotation-overlay');
       return !v.paused&&v.currentTime>=0.18&&v.currentTime<=0.27&&
@@ -72,7 +72,15 @@ async function run() {
     assert.ok(trace?.points.length >= 5 && trace.bridge, 'recover the early barrel positions around blur');
     assert.equal(trace.contact, null);
     assert.ok(trace.points[0].t < 0.22 && trace.points.at(-1).t < 0.45, 'keep the trail within the early swing');
-    assert.ok((trace.points.at(-1).barrel.x - trace.points[0].barrel.x) * 568 > 40, 'reach the extended barrel');
+    const sourceTip = t => trace.points.reduce((best,p) => Math.abs(p.t-t)<Math.abs(best.t-t)?p:best).barrel;
+    const upright = sourceTip(0.217), lowered = sourceTip(0.283), extended = trace.points.at(-1);
+    // Source frames at 0.195, 0.261 and 0.361 s show the upright shaft,
+    // the dark blur behind the hands and first extension before recoil.
+    assert.ok(upright.x * 568 > 219 && upright.x * 568 < 254 && upright.y * 320 < 100);
+    assert.ok(lowered.x * 568 >= 184 && lowered.x * 568 <= 231 && lowered.y * 320 >= 115 && lowered.y * 320 <= 150);
+    assert.ok(extended.t > 0.36 && extended.t < 0.395 && extended.barrel.x * 568 >= 360 && extended.barrel.y * 320 < 156,
+      'reach the extended barrel in its source frame before the 0.395 s recoil');
+    assert.ok(trace.bridge.exitControl, 'the blur gap uses two tangent handles');
     const overlay = page.locator('.video-annotation-overlay');
     const orangePixels = () => overlay.evaluate(canvas => {
       const { data } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
@@ -93,7 +101,45 @@ async function run() {
     assert.equal(await orangePixels(), 0, 'hide the recovered trail');
     await page.getByRole('button', { name: 'Show bat trail' }).click();
     assert.ok(await orangePixels() >= 18, 'toggle the recovered trail back on');
-    console.log('Early-swing regression passed', browser.version(), result.windows);
+    await video.evaluate(v => seekSwingFrame(v, 0.39));
+    const orangeOnly = await overlay.evaluate(canvas => canvas.toDataURL());
+    const showHands = page.getByRole('button', { name: 'Show hand path' });
+    assert.equal(await showHands.getAttribute('aria-pressed'), 'false');
+    await showHands.click();
+    const colorCount = () => overlay.evaluate(canvas => {
+      const { data } = canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height);
+      let blue=0, orange=0;
+      for (let i=0;i<data.length;i+=4) {
+        if (data[i+3]<106) continue;
+        if (data[i+2]>196&&data[i]<142) blue++;
+        if (data[i]>150&&data[i+2]<165) orange++;
+      }
+      return { blue,orange };
+    });
+    const both = await colorCount();
+    assert.ok(both.orange > 18 && both.blue > 18,'separate overlays can both be shown');
+    await page.getByRole('button',{name:'Hide bat trail'}).click();
+    const handsOnly=await colorCount();
+    assert.equal(handsOnly.orange,0);
+    assert.ok(handsOnly.blue>=both.blue,'the blue trail remains when orange is hidden');
+    await video.evaluate(v => seekSwingFrame(v, 0.12));
+    assert.equal((await colorCount()).blue, 0, 'future hand movement is hidden');
+    await page.locator('.video-play-toggle').click();
+    await page.waitForFunction(() => {
+      const v=document.querySelector('.session-card video'),c=document.querySelector('.video-annotation-overlay');
+      const pixels=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+      return !v.paused&&v.currentTime>=0.24&&v.currentTime<=0.48&&
+        pixels.some((red,i)=>i%4===0&&red<142&&pixels[i+2]>196&&pixels[i+3]>106);
+    });
+    await video.evaluate(async v => { v.pause(); await seekSwingFrame(v, 0.39); });
+    await page.getByRole('button',{name:'Show bat trail'}).click();
+    await page.getByRole('button',{name:'Hide hand path'}).click();
+    assert.equal(await overlay.evaluate(canvas => canvas.toDataURL()),orangeOnly);
+    const hands=result.scan.handTrail;
+    assert.ok(hands.length>=4&&hands.at(-1).t>=0.28,'the hand path covers the visible wrist movement into the swing');
+    assert.ok(hands.some(p=>p.t>=0.245&&p.t<=0.27&&p.point.x*568>=251&&p.point.x*568<=296),
+      'hands track near the handle rather than the distant barrel');
+    console.log('Early-swing and independent hand-path regression passed', browser.version(), result.windows);
   } finally {
     await browser.close();
   }

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#101827"><title>HITIQ V1.86.4 — Bat Trail Recovery</title>
+<meta name="theme-color" content="#101827"><title>HITIQ V1.86.5 — Bat and Hand Paths</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg">
 <style>
 :root{--bg:#0b1120;--panel:#121c2d;--panel2:#18253a;--line:#293951;--text:#eef4ff;--muted:#9eafc7;--lime:#c6f36a;--cyan:#63d9ed;--orange:#ffb86b}
@@ -204,7 +204,7 @@
 @media(max-width:899px){.session-video{display:block!important}.session-video>.video-review-tools{position:relative!important;max-height:none!important;overflow:visible!important}}
 .session-metrics-top .session-metric-pill{cursor:help}
 .session-metric-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:6px 0 10px}
-.session-metric-actions button,.video-review-tools .bat-trail-toggle{min-height:34px;padding:6px 9px;font-size:12px}
+.session-metric-actions button,.video-review-tools :is(.bat-trail-toggle,.hand-path-toggle){min-height:34px;padding:6px 9px;font-size:12px}
 .session-metric-actions [role="status"]{color:var(--muted);font-size:12px}
 </style>
 
@@ -492,8 +492,8 @@
 <section id="page-history" class="hidden"><div class="hero"><div><span class="pill">DEVELOPMENT LOG</span><h2>Session history</h2><p>Find practice sessions, review measurements, and play or attach videos from one organized list.</p></div><div class="ball">📈</div></div><div class="card"><div class="actions"><button class="secondary" id="exportData">Export data (JSON)</button><button id="exportFullBackup">Full backup (videos + data)</button><button class="secondary" onclick="go('lab')">＋ Add session</button></div><div class="history-filters"><div><label for="historySearch">Search sessions</label><input id="historySearch" placeholder="Session, player, notes…"></div><div><label for="historyPlayer">Player</label><select id="historyPlayer"><option value="all">All players</option></select></div><div><label for="historySport">Sport</label><select id="historySport"><option value="all">All sports</option><option>Baseball</option><option>Fastpitch Softball</option></select></div><div><label for="historyVideo">Video</label><select id="historyVideo"><option value="all">All sessions</option><option value="with">Video available on this device</option><option value="missing">No video available on this device</option></select></div><div><label for="historySort">Order</label><select id="historySort"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="evhigh">Exit velo: high-low</option></select></div></div><p id="historyCount" class="stat-sub" aria-live="polite"></p><div id="historyList" class="list"></div></div></section>
 <section id="page-coach" class="hidden"><div class="hero"><div><span class="pill">COACH & TEAM CENTER</span><h2>One place for the roster.</h2><p>The first version provides local player profiles and session organization. Shared cloud rosters and team permissions come later.</p></div><div class="ball">🧢</div></div><div class="grid"><div class="card"><div class="stat-label">ROSTER SIZE</div><div class="stat" id="teamCount">0</div><div class="stat-sub">Profiles on this device</div></div><div class="card"><div class="stat-label">TEAM WORKFLOW</div><div class="stat">Ready to plan</div><div class="stat-sub">Team sessions are currently organized locally</div></div><div class="card"><div class="stat-label">SHARING</div><div class="stat">Not connected</div><div class="stat-sub">No cloud accounts or cross-device sync yet</div></div></div><button onclick="go('players')">Manage roster</button></section>
 <section id="page-settings" class="hidden"><div class="hero"><div><span class="pill">SETTINGS & DATA</span><h2>Your data, your device.</h2><p>Prototype data is stored locally in this browser. Export a full backup ZIP (including saved videos) before clearing browser storage.</p></div><div class="ball">⚙️</div></div><div class="card"><h3>Plan preview</h3><p class="stat-sub">Toggle Free/Pro to preview the proposed interface. This is not a real subscription or payment system.</p><div class="actions"><button id="settingsPlan">Switch to Pro preview</button><button class="secondary" id="importButton">Import backup (JSON / ZIP)</button><input id="importInput" class="hidden" type="file" accept="application/json,.json,.zip,application/zip,application/x-zip-compressed"><button class="danger" id="resetData">Reset local data</button></div><div class="section-head"><h3>Usage limits (proposed)</h3></div><ul><li>Free: 3 AI analyses per month.</li><li>Free: limited measurement history.</li><li>Pro: unlimited AI analyses and measurement history.</li></ul><p class="stat-sub">Pose analysis runs locally in saved video sessions. The analysis counter is not a validated accuracy measure.</p></div></section>
-</main></div><div class="foot">HITIQ V1.86.4 · bat trail recovery · local browser storage · not a medical or professional coaching diagnosis</div></div>
-<script src="pose-import.js"></script><script src="bat-trail.js?v=1864"></script><script src="contact-metrics.js?v=1862"></script><script src="native-impact.js?v=1864"></script><script>
+</main></div><div class="foot">HITIQ V1.86.5 · bat and hand paths · local browser storage · not a medical or professional coaching diagnosis</div></div>
+<script src="pose-import.js"></script><script src="bat-trail.js?v=1865.1"></script><script src="contact-metrics.js?v=1862"></script><script src="native-impact.js?v=1864"></script><script>
 function hitiqClearPlaybackStops(video){for(const key of ['_hitiqRangeStop','_hitiqJumpHandler']){if(video[key]){video.removeEventListener('timeupdate',video[key]);video[key]=null;}}}
 function hitiqCropRect(w,h,target,previous){
  const center=previous?.center||target;
@@ -601,7 +601,7 @@ const VIDEO_DB='hitiq_video_library_v1';
 const VIDEO_STORE='videos';
 const automaticallyScannedVideos=new Set();
 let pendingAutomaticAnalysis=null;
-const SWING_ANALYSIS_VERSION=1864;
+const SWING_ANALYSIS_VERSION=1865;
 const today=()=>new Date().toISOString().slice(0,10);
 let data=JSON.parse(localStorage.getItem(KEY)||'null')||{players:[{id:'p1',name:'My Player',team:'',sport:'Both',role:'Player'}],sessions:[],isPro:false,aiUsed:0,aiMonth:new Date().toISOString().slice(0,7),drillFavorites:[]};
 let currentAngle='Side', pendingVideo=null, previewUrls=[], editingPlayerId=null, selectedPlayerId=null;
@@ -652,7 +652,7 @@ async function attachSavedVideos(root){
    const videoOverlay=document.createElement('canvas');videoOverlay.className='video-annotation-overlay';videoOverlay.setAttribute('aria-label','Drawing layer over session video');videoWrap.appendChild(videoOverlay);
    const savedSession=data.sessions.find(x=>String(x.id)===String(sessionId));if(savedSession&&!Array.isArray(savedSession.swingVideoOverlay))savedSession.swingVideoOverlay=[];
    const metricStatus=document.createElement('div');metricStatus.setAttribute('role','status');metricStatus.style.cssText='font-size:12px;color:#b9d0e8;padding:4px 0';const overlayCtx=videoOverlay.getContext('2d');let overlayDrawing=false,overlayCurrent=null,aiMetricOverlay=null;let importedFrames=null;
-   let showBatTrail=true,batTrailToggle;
+   let showBatTrail=true,showHandPath=false,batTrailToggle,handPathToggle;
    const imageRect=()=>{
     const width=videoOverlay.width,height=videoOverlay.height;
     const aspect=video.videoWidth&&video.videoHeight?video.videoWidth/video.videoHeight:width/Math.max(1,height);
@@ -662,13 +662,13 @@ async function attachSavedVideos(root){
    let trailCache;
    const savedBatTrail=()=>{
     const source=savedSession?.swingTimingAI?.batTrail;
-    if(!source?.length)return null;
     const estimate=currentPerformance(savedSession);
-    const savedContact=savedSession.swingTimingEvents?.contact;
-    const markedContact=savedContact==null||savedContact===''||savedSession.swingTimingAI?.estimated?.includes('contact')
+    const savedContact=savedSession?.swingTimingEvents?.contact;
+    const markedContact=savedContact==null||savedContact===''||savedSession?.swingTimingAI?.estimated?.includes('contact')
      ? undefined : Number(savedContact);
-    const refined=savedSession.swingTimingAI.barrelTrace;
-    if(refined&&(estimate||!Number.isFinite(markedContact)))return refined;
+    const refined=savedSession?.swingTimingAI?.barrelTrace;
+    if(refined&&(estimate||!Number.isFinite(markedContact)||refined.partial))return refined;
+    if(!source?.length)return null;
     const contact=estimate?.contact??(markedContact>=source[0].t&&markedContact<=source.at(-1).t?markedContact:undefined);
     const point=estimate?.contactPoint;
     const aspect=video.videoWidth&&video.videoHeight?video.videoWidth/video.videoHeight:1;
@@ -683,6 +683,10 @@ async function attachSavedVideos(root){
    const resizeOverlay=()=>{const r=video.getBoundingClientRect();if(!r.width||!r.height)return;const w=Math.max(1,Math.round(r.width)),h=Math.max(1,Math.round(r.height));if(videoOverlay.width!==w||videoOverlay.height!==h){videoOverlay.width=w;videoOverlay.height=h;drawVideoOverlay();}};
    const drawVideoOverlay=(mediaTime)=>{if(!overlayCtx)return;overlayCtx.clearRect(0,0,videoOverlay.width,videoOverlay.height);const W=videoOverlay.width,H=videoOverlay.height;
     const now=typeof mediaTime==='number'?mediaTime:video.currentTime;
+    const handTrail=savedSession?.swingTimingAI?.handTrail;
+    if(showHandPath&&handTrail?.length&&!aiMetricOverlay){
+     HITIQBatTrail.paintHands(overlayCtx,handTrail,now,imageRect());
+    }
     if(showBatTrail&&!aiMetricOverlay){
      const trace=savedBatTrail();
      if(trace)HITIQBatTrail.paint(overlayCtx,trace,now,imageRect());
@@ -704,23 +708,31 @@ async function attachSavedVideos(root){
     else if(metricKey==='shoulderAngle'){const fs=valid.filter(f=>f.shL&&f.shR&&Number.isFinite(f.shoulderAngle));target=fs.reduce((b,f)=>angleDelta(f.shoulderAngle,fs[0]?.shoulderAngle??f.shoulderAngle)>angleDelta(b.shoulderAngle,fs[0]?.shoulderAngle??b.shoulderAngle)?f:b,fs[0]||target);points=[target.shL,target.shR];color='#48d9e8';label='Shoulder line';}
     else if(metricKey==='hipAngle'){const fs=valid.filter(f=>f.hipL&&f.hipR&&Number.isFinite(f.hipAngle));target=fs.reduce((b,f)=>angleDelta(f.hipAngle,fs[0]?.hipAngle??f.hipAngle)>angleDelta(b.hipAngle,fs[0]?.hipAngle??b.hipAngle)?f:b,fs[0]||target);points=[target.hipL,target.hipR];color='#ff9e4a';label='Hip line';}
     else if(metricKey==='trunkLean'){const fs=valid.filter(f=>f.hip&&f.sh&&Number.isFinite(f.trunkAngle));const vals=fs.map(f=>f.trunkAngle);const lo=Math.min(...vals),hi=Math.max(...vals),mid=(lo+hi)/2;target=fs.reduce((b,f)=>Math.abs(f.trunkAngle-mid)>Math.abs(b.trunkAngle-mid)?f:b,fs[0]||target);points=[target.hip,target.sh];color='#d78bff';label='Trunk lean';}
-    points=points.filter(Boolean);if(!points.length)return false;aiMetricOverlay={kind:'aiMetric',metricKey,samples:valid,color,label};hitiqClearPlaybackStops(video);metricStatus.textContent=label;updateBatTrailToggle();drawVideoOverlay();return true;};
-   const updateBatTrailToggle=()=>{
-    if(!batTrailToggle)return;
+    points=points.filter(Boolean);if(!points.length)return false;aiMetricOverlay={kind:'aiMetric',metricKey,samples:valid,color,label};hitiqClearPlaybackStops(video);metricStatus.textContent=label;updateTrailToggles();drawVideoOverlay();return true;};
+   const updateTrailToggles=()=>{
+    if(!batTrailToggle||!handPathToggle)return;
     const trace=savedBatTrail();
-    const available=Boolean(trace&&(trace.points.length>1||trace.contact));
+    const available=Boolean(trace&&(trace.points.length>1||trace.bridge||trace.contact));
     const selected=available&&showBatTrail&&!aiMetricOverlay;
     batTrailToggle.disabled=!available;
     batTrailToggle.textContent=selected?'Hide bat trail':'Show bat trail';
     batTrailToggle.title=available?'Toggle the tracked barrel trail':'Analyze the swing to generate a bat trail';
     batTrailToggle.setAttribute('aria-pressed',String(selected));
-    if(selected)metricStatus.textContent=trace.bridge?'Barrel path · lighter section estimated through blur'
-     :trace.contact?'Barrel path · ring marks contact':'Barrel path';
-    else if(metricStatus.textContent.startsWith('Barrel path'))metricStatus.textContent='';
+    const handsAvailable=Boolean(savedSession?.swingTimingAI?.handTrail?.length);
+    const handsSelected=handsAvailable&&showHandPath&&!aiMetricOverlay;
+    handPathToggle.disabled=!handsAvailable;
+    handPathToggle.textContent=handsSelected?'Hide hand path':'Show hand path';
+    handPathToggle.title=handsAvailable?'Toggle the tracked grip path':'Analyze the swing to generate a hand path';
+    handPathToggle.setAttribute('aria-pressed',String(handsSelected));
+    if(selected||handsSelected){
+     const barrel=trace?.partial?(trace.contact?'Barrel path · partial near contact':'Barrel path · partial near extension'):trace?.bridge
+      ?'Barrel path · lighter section estimated through blur':trace?.contact?'Barrel path · ring marks contact':'Barrel path';
+     metricStatus.textContent=[selected&&barrel,handsSelected&&'Hand path · blue'].filter(Boolean).join('  |  ');
+    }else if(/^(Barrel path|Hand path · blue)/.test(metricStatus.textContent))metricStatus.textContent='';
    };
    const setBatTrail=(visible,redraw=true)=>{
     showBatTrail=visible;
-    updateBatTrailToggle();
+    updateTrailToggles();
     if(redraw)drawVideoOverlay();
    };
    window._hitiqVideoControllers=window._hitiqVideoControllers||{};
@@ -738,7 +750,8 @@ async function attachSavedVideos(root){
    const tickOverlay=(_time,frame)=>{
     overlayLoop=null;
     if(!video.isConnected)return;
-    if(!video.seeking&&(aiMetricOverlay||(showBatTrail&&savedBatTrail())))drawVideoOverlay(frame?.mediaTime);
+    if(!video.seeking&&(aiMetricOverlay||(showBatTrail&&savedBatTrail())||
+      (showHandPath&&savedSession?.swingTimingAI?.handTrail?.length)))drawVideoOverlay(frame?.mediaTime);
     if(!video.paused&&!video.ended)queueOverlay();
    };
    const queueOverlay=()=>{
@@ -797,7 +810,7 @@ async function attachSavedVideos(root){
    const compareDetails=document.createElement('details');compareDetails.className='video-compare-details';const compareSummary=document.createElement('summary');compareSummary.textContent='Side-by-side comparison';compareDetails.appendChild(compareSummary);const comparePanel=document.createElement('div');comparePanel.className='frame-compare-panel';compareDetails.appendChild(comparePanel);let timingPanel=holder.closest('.session-card')?.querySelector('.session-timing-summary');
    const reviewWorkspace=document.createElement('div');reviewWorkspace.className='session-review-workspace';
    const videoColumn=document.createElement('div');videoColumn.className='session-review-video-column';
-   const importPanel=document.createElement('details');const importTitle=document.createElement('summary');importTitle.textContent='V1.85.1 experimental imported AI tracking';importPanel.append(importTitle);const poseReportInput=document.createElement('input');poseReportInput.type='file';poseReportInput.accept='.json';poseReportInput.setAttribute('aria-label','Import Stage 4 RTMPose masked JSON');const label=document.createElement('label');label.textContent='Import rtmpose_masked.json (original benchmark clip only)';label.append(poseReportInput);importPanel.append(label);poseReportInput.onchange=async()=>{try{importedFrames=await HITIQPoseImport.load(poseReportInput.files[0],record.blob,video.videoWidth,video.videoHeight);aiMetricOverlay={metricKey:'skeleton',samples:importedFrames,label:'Imported RTMPose skeleton'};updateBatTrailToggle();drawVideoOverlay();}catch(e){importedFrames=null;aiMetricOverlay=null;updateBatTrailToggle();drawVideoOverlay();metricStatus.textContent=e.message;}};for(const [k,n] of [['skeleton','Skeleton'],['headDrift','Head drift'],['lowerBody','Lower body'],['shoulderAngle','Shoulders'],['hipAngle','Hips'],['trunkLean','Trunk lean'],['handPath','Hand path']]){importPanel.append(toolButton(n,'Show imported frame-synchronized '+n,()=>{if(!importedFrames){metricStatus.textContent='Import the masked RTMPose report first';return;}aiMetricOverlay={metricKey:k,samples:importedFrames,label:n,color:'#35d07f'};hitiqClearPlaybackStops(video);updateBatTrailToggle();drawVideoOverlay();}));}videoColumn.append(reviewTools,videoWrap,metricStatus,info,importPanel);
+   const importPanel=document.createElement('details');const importTitle=document.createElement('summary');importTitle.textContent='V1.85.1 experimental imported AI tracking';importPanel.append(importTitle);const poseReportInput=document.createElement('input');poseReportInput.type='file';poseReportInput.accept='.json';poseReportInput.setAttribute('aria-label','Import Stage 4 RTMPose masked JSON');const label=document.createElement('label');label.textContent='Import rtmpose_masked.json (original benchmark clip only)';label.append(poseReportInput);importPanel.append(label);poseReportInput.onchange=async()=>{try{importedFrames=await HITIQPoseImport.load(poseReportInput.files[0],record.blob,video.videoWidth,video.videoHeight);aiMetricOverlay={metricKey:'skeleton',samples:importedFrames,label:'Imported RTMPose skeleton'};updateTrailToggles();drawVideoOverlay();}catch(e){importedFrames=null;aiMetricOverlay=null;updateTrailToggles();drawVideoOverlay();metricStatus.textContent=e.message;}};for(const [k,n] of [['skeleton','Skeleton'],['headDrift','Head drift'],['lowerBody','Lower body'],['shoulderAngle','Shoulders'],['hipAngle','Hips'],['trunkLean','Trunk lean'],['handPath','Hand path']]){importPanel.append(toolButton(n,'Show imported frame-synchronized '+n,()=>{if(!importedFrames){metricStatus.textContent='Import the masked RTMPose report first';return;}aiMetricOverlay={metricKey:k,samples:importedFrames,label:n,color:'#35d07f'};hitiqClearPlaybackStops(video);updateTrailToggles();drawVideoOverlay();}));}videoColumn.append(reviewTools,videoWrap,metricStatus,info,importPanel);
    reviewWorkspace.append(videoColumn);holder.append(reviewWorkspace);
    const videoDetails=holder.closest('.session-video-details');
    if(!timingPanel){timingPanel=document.createElement('div');timingPanel.className='session-timing-summary';timingPanel.innerHTML='<strong>SWING PHASE TIMING</strong><p class="review-help">Timing controls will appear here.</p>'}
@@ -841,10 +854,17 @@ async function attachSavedVideos(root){
      setBatTrail(visible);
     });
     batTrailToggle.classList.add('bat-trail-toggle');
-    updateBatTrailToggle();
+    handPathToggle=toolButton('Show hand path','Toggle the tracked grip path',()=>{
+     showHandPath=!showHandPath||Boolean(aiMetricOverlay);
+     if(aiMetricOverlay){aiMetricOverlay=null;metricStatus.textContent='';}
+     updateTrailToggles();
+     drawVideoOverlay();
+    });
+    handPathToggle.classList.add('hand-path-toggle');
+    updateTrailToggles();
     const utilityRow=document.createElement('div');
     utilityRow.className='video-control-row video-utility-row';
-    utilityRow.append(viewMenu,batTrailToggle);
+    utilityRow.append(viewMenu,batTrailToggle,handPathToggle);
     if(window.matchMedia('(max-width:600px)').matches){
       /* Safari/mobile-only structure; desktop keeps the original Version 31 DOM below. */
       const actionRow=document.createElement('div');actionRow.className='video-control-row video-primary-controls';
@@ -933,7 +953,7 @@ function needsAutomaticAnalysis(session){
  if(automaticallyScannedVideos.has(String(session.id))||scan?.analysisVersion===SWING_ANALYSIS_VERSION)return false;
  const estimate=currentPerformance(session);
  if(!estimate)return true;
- return Boolean(estimate.cageView&&!scan.barrelTrace?.interpolateApproach);
+ return !scan?.handTrail;
 }
 function queueAutomaticAnalysis(session,video,blob){
  const eligible=()=>video.isConnected&&!document.hidden&&!document.getElementById('page-history').classList.contains('hidden')&&
@@ -979,7 +999,10 @@ async function replaceSessionVideo(session,file,holder){
   automaticallyScannedVideos.delete(String(session.id));
   if(session.swingTimingAI){
    delete session.swingTimingAI.batTrail;
+   delete session.swingTimingAI.barrelTrace;
+   delete session.swingTimingAI.handTrail;
    delete session.swingTimingAI.performance;
+   delete session.swingTimingAI.analysisVersion;
   }
   save();
   alert('Video attached to this session on this device.');
@@ -1747,8 +1770,14 @@ async function runAISwingPhaseScan(id,{analysisBlob,scope='range',automatic=fals
   const {ball}=evidence;
   let {batFrames}=evidence;
   let contactTransient=null;
-  const measure=(trail,observations,hint,cageRecovery)=>HITIQContactMetrics.estimate(ball.frames,trail,samples,
-   ball.width,ball.height,s.sport,observations,hint,contactTransient,cageRecovery);
+  // With no stable hitter pose, a nearby ball track alone can lock the scan
+  // on a net reflection before the swing. Require barrel speed or cage evidence.
+  const supportedImpact=estimate=>estimate&&(hasPose||estimate.cageView||Number.isFinite(estimate.batSpeed));
+  const measure=(trail,observations,hint,cageRecovery)=>{
+   const estimate=HITIQContactMetrics.estimate(ball.frames,trail,samples,
+    ball.width,ball.height,s.sport,observations,hint,contactTransient,cageRecovery);
+   return supportedImpact(estimate)?estimate:null;
+  };
   const fields=['ev','launch','distance','handSpeed','batSpeed'];
   const coverage=value=>fields.filter(field=>Number.isFinite(value?.[field])).length;
   let batTrail=HITIQBatTrail.findSwing(batFrames,aspect);
@@ -1892,7 +1921,7 @@ async function runAISwingPhaseScan(id,{analysisBlob,scope='range',automatic=fals
      Math.hypot((result.contactPoint.x-measured.contactPoint.x)*aspect,result.contactPoint.y-measured.contactPoint.y)<=0.060;
     const keyFields=['ev','launch','batSpeed'];
     const preservesMetrics=!result||keyFields.every(field=>!Number.isFinite(result[field])||Number.isFinite(measured?.[field]));
-    const applied=Boolean(measured&&sameContact&&preservesMetrics&&
+    const applied=Boolean(supportedImpact(measured)&&sameContact&&preservesMetrics&&
      (Number.isFinite(measured.ev)||Number.isFinite(measured.batSpeed)));
     nativeScan={...native.timing,applied};
     if(applied){
@@ -1907,7 +1936,7 @@ async function runAISwingPhaseScan(id,{analysisBlob,scope='range',automatic=fals
   }
   let trace=HITIQBatTrail.throughContact(batTrail,result?.contact,aspect,result?.contactPoint,
    result?.batBlurStart,result?.cageView?0.14:undefined);
-  let barrelTrace;
+  let barrelTrace,handFocus;
   const gloveTrack=!result||result.cageView?recoveryBallFrames.flatMap(f=>{
    const glove=f.gloves.find(p=>p.motion>=18);
    return glove?[{t:f.t,x:glove.x/ball.width,y:glove.y/ball.height,motion:glove.motion}]:[];
@@ -1917,7 +1946,9 @@ async function runAISwingPhaseScan(id,{analysisBlob,scope='range',automatic=fals
    next.t>g.t&&next.t-g.t<=0.071&&next.motion>=32&&
    Math.hypot((next.x-g.x)*aspect,next.y-g.y)<=torsoScale*0.7)).sort((a,b)=>b.motion-a.motion)[0];
   const lateGloveTrail=!result&&gloveBurst&&trace.points[0]?.t>gloveBurst.t+0.20;
-  if(result?.cageView||!result&&(!hasPose||trace.points.length<2||lateGloveTrail)){
+  const verifiedCageApproach=result?.cageView&&HITIQBatTrail.hasWristSupportedApproach(trace,samples,aspect);
+  const needsRecovery=result?.cageView?!verifiedCageApproach:!result&&(!hasPose||trace.points.length<2||lateGloveTrail);
+  if(needsRecovery){
    const gripFrames=samples.filter(f=>f.grip&&f.sh);
    let fastest=0,gripBurst;
    for(let i=1;i<gripFrames.length;i++){
@@ -1931,6 +1962,7 @@ async function runAISwingPhaseScan(id,{analysisBlob,scope='range',automatic=fals
    const cageRecovery=result?.cageView||!useGrip;
    const focus=result?.contact??(useGrip?gripBurst.time:gloveBurst?.t);
    if(Number.isFinite(focus)){
+    handFocus=focus;
     status('Recovering visible barrel positions…');
     const from=Math.max(scanStart,focus-0.32),to=Math.min(scanEnd,focus+(result?0.105:0.19));
     const gloves=gloveTrack.filter(g=>Math.abs(g.t-focus)<=0.33);
@@ -1952,10 +1984,7 @@ async function runAISwingPhaseScan(id,{analysisBlob,scope='range',automatic=fals
     };
     const recover=frames=>{
      if(!cageRecovery)return HITIQBatTrail.recoverQuickSwing(frames,aspect,gripBurst);
-     const approach=result&&HITIQBatTrail.recoverCageApproach(frames,aspect,trace);
-     if(approach||!gloveBurst||(result&&!trace.contact))return approach;
-     const gloved=HITIQBatTrail.recoverGlovedSwing(frames,aspect,gloveBurst.t);
-     return HITIQBatTrail.alignRecoveredContact(gloved,trace.contact,aspect);
+     return HITIQBatTrail.recoverCageApproach(frames,aspect,trace.contact,gloveBurst?.t);
     };
     // A repeated seek at the same offset can decode the same blurred or hidden frame.
     // Retry only this narrow window, within the same automatic scan.
@@ -1984,9 +2013,9 @@ async function runAISwingPhaseScan(id,{analysisBlob,scope='range',automatic=fals
      trace=barrelTrace;
      if(!result){batTrail=trace.points;movement=Math.min(movement,trace.points[0].t);}
      recoveredBarrel=true;
-    }else if(lateGloveTrail){
-     // The strongest late ray can be a reset or a reflection after the real swing.
-     trace=HITIQBatTrail.throughContact([]);
+    }else {
+     // A late or hand-sized ray cannot stand in for a visible barrel.
+     trace={points:[],contact:null,partial:true};
      barrelTrace=trace;
     }
    }
@@ -1994,19 +2023,15 @@ async function runAISwingPhaseScan(id,{analysisBlob,scope='range',automatic=fals
   const previousRange=previousAI?.scanRange;
   const sameRange=previousRange?previousRange.start===scanStart&&previousRange.end===scanEnd
    :scanStart===0&&scanEnd===video.duration;
-  if(!result&&previousPerformance&&sameRange){
-   const message='Rescan could not confirm contact. Previous estimates are still shown.';
-   s.swingTimingAI={...previousAI,message,analysisVersion:SWING_ANALYSIS_VERSION};
-   persistSwingAnnotationData();
-   updateAnalysisStatus(s,message);
-   renderSwingTiming(id);
-   return;
-  }
-  const performance=result?{...result,videoId,videoRevision,videoSize,sport}:null;
+  const retainedPerformance=!result&&previousPerformance&&sameRange?previousPerformance:null;
+  const performance=result?{...result,videoId,videoRevision,videoSize,sport}:retainedPerformance;
+  const handStop=result?.contact??trace.bridge?.endTime??trace.points.at(-1)?.t??(handFocus+0.1);
+  const handStart=Math.max(scanStart,Math.min(trace.points[0]?.t??handStop,handStop-0.18));
+  const handTrail=Number.isFinite(handStop)?HITIQBatTrail.trackHands(samples,gloveTrack,aspect,handStart,handStop):[];
   const proposed={firstMovement:hasPose?movement:null,contact:result?.contact};
   if(!s.swingTimingEvents)s.swingTimingEvents={};
-  if(!result&&previousAI?.estimated?.includes('contact'))delete s.swingTimingEvents.contact;
-  const estimated=[];
+  if(!performance&&previousAI?.estimated?.includes('contact'))delete s.swingTimingEvents.contact;
+  const estimated=retainedPerformance&&previousAI?.estimated?.includes('contact')?['contact']:[];
   for(const [event,value] of Object.entries(proposed)){
    const saved=s.swingTimingEvents[event];
    if(!Number.isFinite(value)||(Number.isFinite(saved)&&!previousAI?.estimated?.includes(event)))continue;
@@ -2014,9 +2039,11 @@ async function runAISwingPhaseScan(id,{analysisBlob,scope='range',automatic=fals
    estimated.push(event);
   }
   const trailReady=trace.points.length>1||Boolean(trace.bridge);
-  let message=trailReady?'Scan complete. Bat movement is visible in the overlay.'
+  let message=trailReady?(trace.partial?'Scan complete. A short barrel section was visible.':'Scan complete. Bat movement is visible in the overlay.')
    :'Scan complete. The video did not provide enough visible barrel movement to draw a continuous trail.';
-  if(result){
+  if(retainedPerformance){
+   message+=' This scan could not confirm contact. Previous estimates are still shown.';
+  }else if(result){
    message+=' The scan found ball contact. Available estimates are above the video.';
    if(coverage(result)<fields.length){
     message+=' A dash means the video had insufficient tracking or scale for that measurement.';
@@ -2024,12 +2051,12 @@ async function runAISwingPhaseScan(id,{analysisBlob,scope='range',automatic=fals
   }else if(batTrail.length){
    message+=' Ball contact was too unclear for automatic performance estimates.';
   }
-  s.swingTimingAI={message,estimated,metrics,frames:samples,batTrail,performance,...(barrelTrace?{barrelTrace}:{}),...(nativeScan?{nativeScan}:{}),
+  s.swingTimingAI={message,estimated,metrics,frames:samples,batTrail,handTrail,performance,...(barrelTrace?{barrelTrace}:{}),...(nativeScan?{nativeScan}:{}),
    scanRange:{start:scanStart,end:scanEnd},frameCount:samples.length,recoveredBarrel,
    scannedAt:new Date().toISOString(),analysisVersion:SWING_ANALYSIS_VERSION};
   persistSwingAnnotationData();
   refreshSessionMetrics(id);
-  updateAnalysisStatus(s,result?performanceEstimateStatus(performance)
+  updateAnalysisStatus(s,retainedPerformance?'Rescan could not confirm contact. Previous estimates are still shown.':result?performanceEstimateStatus(performance)
    :(trailReady?'Barrel trail ready. ':'Analysis finished. ')+'The video did not confirm contact.');
   const review=window._hitiqVideoControllers?.[key];
   review?.setBatTrail(true,background);

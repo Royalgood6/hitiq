@@ -83,7 +83,7 @@ async function run(kind) {
     const metric = key => row.locator(`[data-metric="${key}"]`).innerText();
     const estimates = results.result?.performance;
     assert.ok(estimates?.contact >= 5.15 && estimates.contact <= 5.25, 'detect contact without any time marks');
-    assert.equal(results.result.analysisVersion,1864,'automatic scan replaced missing or outdated metrics');
+    assert.equal(results.result.analysisVersion,1865,'automatic scan replaced missing or outdated metrics');
     assert.equal(results.result.nativeScan,undefined,'the original low-frame-rate clip uses the existing analysis');
     assert.deepEqual(results.result.scanRange,{start:0,end:5.77},'a short video uses the full clip for the main analysis');
     assert.ok(estimates.ev >= 48 && estimates.ev <= 66, 'the original clip yields a video estimate with Baseball selected');
@@ -262,7 +262,8 @@ async function run(kind) {
     await page.waitForFunction(() => {
       const s = JSON.parse(localStorage.getItem('hitiq_v1_data')).sessions[0];
       const cards = document.querySelectorAll('.session-metrics-top [data-metric]:not([data-metric="ev"])');
-      return s.ev === 77 && !s.swingTimingAI.performance && cards.length === 4 &&
+      return s.ev === 77 && !s.swingTimingAI.performance && !s.swingTimingAI.handTrail && !s.swingTimingAI.barrelTrace &&
+        cards.length === 4 &&
         Array.from(cards).every(card => card.textContent.includes('—'));
     });
     for (const key of ['launch', 'distance', 'handSpeed', 'batSpeed']) assert.match(await metric(key), /—/);

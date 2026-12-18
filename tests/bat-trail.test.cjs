@@ -134,3 +134,48 @@ test('withholds an isolated short mark when contact is unknown', () => {
   ];
   assert.deepEqual(throughContact(source, undefined, 16 / 9), { points: [], contact: null });
 });
+
+test('cage recovery omits false tips next to the glove and stops at independent contact', () => {
+  const { recoverCageApproach } = HITIQBatTrail;
+  const aspect = 16 / 9;
+  const hand = { x: 0.60, y: 0.41 };
+  const ray = (grip, barrel, score) => {
+    const x = (barrel.x - grip.x) * aspect, y = barrel.y - grip.y;
+    const length = Math.hypot(x, y);
+    return { grip, barrel, score, length, direction: { x: x / length, y: y / length },
+      brightness: 160, saturation: 16 };
+  };
+  const wrist = ray({ x: 0.62, y: 0.37 }, { x: 0.61, y: 0.43 }, 125);
+  const wrongSide = ray(hand, { x: 0.603, y: 0.543 }, 75);
+  const lowered = ray(hand, { x: 0.565, y: 0.55 }, 53);
+  const extension = ray(hand, { x: 0.512, y: 0.47 }, 86);
+  const frames = [
+    { time: 2.35, grip: hand, candidates: [wrist] },
+    { time: 2.383, grip: hand, candidates: [wrist, wrongSide, lowered] },
+    { time: 2.417, grip: hand, candidates: [extension] },
+    { time: 2.45, grip: hand, candidates: [extension] },
+  ];
+  const impact = { t: 2.42, position: { x: 0.49, y: 0.45 } };
+  const trace = recoverCageApproach(frames, aspect, impact);
+  assert.ok(trace?.partial);
+  assert.deepEqual(trace.points.map(p => p.barrel), [lowered.barrel]);
+  assert.deepEqual(trace.bridge.end, impact.position);
+  assert.equal(trace.bridge.endTime, impact.t);
+  assert.equal(recoverCageApproach(frames.filter(f => !f.candidates.includes(lowered)), aspect, impact), null);
+  const withoutImpact = recoverCageApproach(frames, aspect, null, 2.35);
+  assert.equal(withoutImpact.points[0].t, 2.383);
+  assert.equal(withoutImpact.bridge.endTime, 2.417);
+  assert.equal(withoutImpact.contact, null);
+});
+
+test('tracks an independent hand run after a brief wrist dropout and leaves a larger gap unjoined', () => {
+  const { trackHands, paintHands } = HITIQBatTrail;
+  const wrist = (t, x) => ({ t, w: { x, y: 0.51 } });
+  const pose = [wrist(0.10, 0.35), wrist(0.133, 0.37), wrist(0.166, 0.40), wrist(0.266, 0.44), wrist(0.40, 0.65)];
+  const path = trackHands(pose, [], 16 / 9, 0.10, 0.41);
+  assert.deepEqual(path.map(p => p.t), [0.10, 0.133, 0.166, 0.266]);
+  const canvas = recordCanvas();
+  assert.ok(paintHands(canvas.ctx, path, 0.27, { x: 0, y: 0, width: 480, height: 270 }));
+  assert.ok(canvas.calls.some(call => call.name === 'quadraticCurveTo'));
+  assert.match(canvas.ctx.strokeStyle, /86,206,255/);
+});

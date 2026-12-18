@@ -1,3 +1,13 @@
+# V1.86.5 validation
+
+The previous approach could finish on a bright region near the wrist, then join that region to an impact position. The new cage recovery checks the barrel's separation from the visible grip and matches the shaft against the first visible extension. The side-view recovery checks the position of the first extended shaft and ends the trail there. A lighter curve is used for the blur interval. A separate blue path follows the tracked wrists or moving batting gloves.
+
+- **Video (4).mov** shows the dark shaft lowering behind the hands before the visible extension. The browser regression checks the barrel near its visible positions at about 0.195, 0.261, and 0.361 seconds in the source. The overlay is visible during playback and holds through the recoil that starts around 0.395 seconds. Ball contact is unconfirmed in this clip.
+- **Video_1 (1).mov** supports a partial barrel path near 2.42 seconds. The test compares the initial orange position to the lowered shaft and checks its separation from the glove. The orange stroke stops near contact and the blue hand path is available independently. The net obscures the barrel earlier in the swing.
+- The browser tests cover first-scan playback, replay after analysis, the canvas colors and independent toggles, scrubbing, and stable marks after contact. They run on Chromium and WebKit with an iPhone 15 profile. Physical iPhone Safari remains untested.
+- Chromium also recovered this same cage swing after a false early impact was injected and in a separate run that disabled contact estimates and rejected all seek-based recovery windows.
+- The outdoor regression exercised the five analysis cards, playback controls, saved comparison frames, and manual annotations. The 60 fps and 120 fps synthetic contact fixtures passed in both browser engines. A replacement check confirmed that both trails clear while the manual session speed is preserved.
+
 # V1.86.4 validation
 
 The previous build finished the automatic scan after both videos had already played to the end. On review of `Video_1 (1).mov`, it also left the approach blank at 2.33 s because the first observed barrel positions were two frames apart. The updated renderer progressively connects the supported approach observations. The scan can retry short, differently timed frame windows before saving its first result.

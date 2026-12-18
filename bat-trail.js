@@ -230,103 +230,157 @@
   const mix = (a, b, fraction) => ({ x: a.x + (b.x - a.x) * fraction, y: a.y + (b.y - a.y) * fraction });
   const projectedDistance = (a, b, aspect) => Math.hypot((a.x - b.x) * aspect, a.y - b.y);
 
+  function withGrip(frame, candidate, aspect, originLimit = 0.072, tipLimit = 0.108) {
+    return frame.grip && projectedDistance(frame.grip, candidate.grip, aspect) <= originLimit &&
+      projectedDistance(frame.grip, candidate.barrel, aspect) >= tipLimit;
+  }
+
   function recoverQuickSwing(frames, aspect, gripBurst) {
     const { time, grip, direction } = gripBurst;
-    const alongSwing = (a, b) => (a.x - b.x) * aspect * direction.x + (a.y - b.y) * direction.y;
-    const focused = frames.map(f => f.time < time + 0.065 ? f : { ...f, candidates: f.candidates.filter(p =>
-      alongSwing(p.barrel, p.grip) >= 0.055 && alongSwing(p.barrel, grip) >= 0.09) });
-    const points = findSwing(focused, aspect);
-    if (points.length < 5) return null;
-    const travel = (a, b) => projectedDistance(a.barrel, b.barrel, aspect);
-    const hasGrip = point => frames.some(f => f.grip && Math.abs(f.time - point.t) <= 0.07 &&
-      projectedDistance(f.grip, point.grip, aspect) <= 0.12);
-    const links = points.slice(1).map((after, index) => ({ before: points[index], after, index,
-      advance: alongSwing(after.barrel, points[index].barrel) }));
-    // Rank only supported links. A quick barrel movement during recoil can be
-    // faster than the observed swing across a longer, blurred interval.
-    const best = links.filter(({ before, after, index, advance }) => index >= 1 && index + 2 < points.length &&
-      Math.abs(time - (before.t + after.t) / 2) <= 0.13 && advance >= 0.085 && after.t - before.t <= 0.14 &&
-      projectedDistance(before.grip, after.grip, aspect) <= travel(before, after) * 0.82 &&
-      hasGrip(before) && hasGrip(after)).sort((a, b) => b.advance - a.advance)[0];
-    if (!best) return null;
-    const { before, after, index: peak } = best;
-    // Draw only the observed runs on either side, joining the short blur gap
-    // in a lighter stroke. This pass has no ball-contact evidence.
-    const usableStep = (a, b) => b.t - a.t <= 0.055 ||
-      (b.t - a.t <= 0.10 && travel(a, b) <= 0.105);
-    let start = peak, end = peak + 1;
-    while (start > 0 && before.t - points[start - 1].t <= 0.15 && usableStep(points[start - 1], points[start])) start--;
-    while (end + 1 < points.length && points[end + 1].t <= time + 0.165 &&
-      alongSwing(points[end + 1].barrel, points[end].barrel) >= -0.01 && usableStep(points[end], points[end + 1])) end++;
-    if (peak - start < 1) return null;
-    return { points: points.slice(start, end + 1), contact: null, interpolateApproach: true, bridge: {
-      t: before.t, endTime: after.t, start: before.barrel, end: after.barrel,
-      control: mix(before.barrel, after.barrel, 0.5),
-    } };
-  }
+    const along = (a, b) => (a.x - b.x) * aspect * direction.x + (a.y - b.y) * direction.y;
+    const spread = (a, b) => projectedDistance(a.barrel, b.barrel, aspect);
+    // Require a shaft projecting past the independently tracked hands at first extension.
+    // A candidate on the hands or during the reset cannot define this endpoint.
+    const finish = frames.filter(f => f.time >= time + 0.047 && f.time <= time + 0.165)
+      .flatMap(f => f.candidates.filter(p => p.score >= 62 && p.length >= 0.145 &&
+        withGrip(f, p, aspect, 0.082, 0.135) &&
+        along(p.barrel, p.grip) > p.length * 0.80 && along(p.barrel, grip) >= 0.12)
+        .map(p => ({ ...p, t: f.time })))[0];
+    if (!finish) return null;
 
-  function recoverCageApproach(frames, aspect, trace) {
-    const anchor = trace.points.at(-1), impact = trace.contact;
-    if (!anchor || !impact || !trace.bridge) return null;
-    const distanceTo = (a, b) => projectedDistance(a, b, aspect);
-    const candidates = frame => frame.candidates.filter(p => frame.grip &&
-      distanceTo(p.grip, frame.grip) <= 0.055);
-    // Confirm the blurred approach using a moving shaft visible immediately
-    // after contact. Use that evidence to validate the trace without extending it.
-    const exit = frames.some(frame => frame.time >= impact.t - 0.012 && frame.time - impact.t <= 0.07 &&
-      candidates(frame).some(p => p.score >= 58 && distanceTo(p.barrel, impact.position) <= 0.068));
-    if (!exit) return null;
-    const points = [anchor];
-    for (const frame of frames.filter(f => f.time < anchor.t && impact.t - f.time <= 0.15).reverse()) {
+    const approach = frames.filter(f => f.time >= time - 0.15 &&
+      f.time < finish.t - 0.045 && f.time <= time + 0.080).reverse();
+    const points = [];
+    for (const frame of approach) {
       const next = points[0];
-      const observed = candidates(frame).filter(p => {
-        const step = distanceTo(p.barrel, next.barrel);
-        const remaining = distanceTo(p.barrel, impact.position);
-        return p.score >= 42 && step >= 0.025 && step <= 0.17 &&
-          remaining >= distanceTo(next.barrel, impact.position) + 0.012;
-      }).sort((a, b) => distanceTo(a.barrel, next.barrel) - distanceTo(b.barrel, next.barrel))[0];
-      if (observed && next.t - frame.time <= 0.071) points.unshift({ t: frame.time, grip: observed.grip, barrel: observed.barrel });
+      const candidates = frame.candidates.filter(p => {
+        if (p.score < 48 || p.length < 0.116 || p.saturation > 55 ||
+            !withGrip(frame, p, aspect, 0.098, 0.106)) return false;
+        const hand = frame.grip;
+        if (along(p.barrel, hand) > 0.099 || p.barrel.y > hand.y - 0.014) return false;
+        if (!next) return along(p.barrel, hand) <= -0.12 &&
+          p.direction.y < -0.09 && p.direction.y > -0.64 && finish.t - frame.time <= 0.128;
+        const travel = spread(next, p);
+        const turn = angleBetween(next.direction, p.direction);
+        return next.t - frame.time <= 0.071 && travel <= 0.16 && turn <= 1.28 &&
+          p.barrel.y <= next.barrel.y + 0.010 && along(p.barrel, next.barrel) >= -0.044 &&
+          p.direction.y <= next.direction.y + 0.16;
+      });
+      const chosen = candidates.reduce((best, p) => {
+        const rank = p.score + p.length * (next ? 65 : 138) - (next ? spread(next, p) * 64 + angleBetween(next.direction, p.direction) * 23 : 0);
+        return !best || rank > best.rank ? { rank, p } : best;
+      }, null)?.p;
+      if (chosen) points.unshift({ ...chosen, t: frame.time });
     }
-    return points.length >= 3 ? { ...trace, points, interpolateApproach: true } : null;
+    if (points.length < 3 || points[0].direction.y > -0.65) return null;
+    const last = points.at(-1), previous = points.at(-2);
+    const start = last.barrel, end = finish.barrel;
+    // Through the brief blur, limit both tangent handles to the observed stroke.
+    // The incoming tip may turn back across the body before reaching extension.
+    const lower = Math.max(start.y, end.y) + 0.046;
+    const handle = {
+      x: Math.max(0, start.x + within((start.x - previous.barrel.x) * 0.65, -0.026, 0.026)),
+      y: Math.min(lower, start.y + Math.max(0, last.barrel.y - previous.barrel.y) * 1.15),
+    };
+    const exitHandle = {
+      x: end.x - (end.x - start.x) * 0.36,
+      y: within(end.y - finish.direction.y * 0.067, Math.min(start.y, end.y) - 0.016, lower),
+    };
+    return { points: [...points, finish].map(({ t, grip, barrel }) => ({ t, grip, barrel })),
+      contact: null, interpolateApproach: true, bridge: {
+        t: last.t, endTime: finish.t, start, end, control: handle, exitControl: exitHandle,
+      } };
   }
 
-  function recoverGlovedSwing(frames, aspect, burstTime) {
+  function recoverCageApproach(frames, aspect, impact, burstTime) {
     const distanceTo = (a, b) => projectedDistance(a, b, aspect);
-    const visible = frames.flatMap(f => !f.grip ? [] : f.candidates.filter(p =>
-      p.score >= 45 && distanceTo(p.grip, f.grip) <= 0.055).map(p => ({ ...p, t: f.time })));
-    const exits = visible.filter(p => p.t >= burstTime + 0.04 && p.t <= burstTime + 0.15 && p.score >= 65 &&
-      visible.some(q => q.t > p.t && q.t - p.t <= 0.063 && q.score >= 58 &&
-        distanceTo(q.barrel, p.barrel) <= 0.06 && angleBetween(q.direction, p.direction) <= 0.45));
-    const supporting = p => visible.find(q => {
-      if (q.t >= p.t || p.t - q.t > 0.105 || distanceTo(q.grip, p.grip) > 0.15) return false;
-      const travel = distanceTo(q.barrel, p.barrel);
-      return travel >= 0.018 && travel <= 0.17 && angleBetween(q.direction, p.direction) <= 0.60;
-    });
+    const focus = impact?.t ?? burstTime;
+    if (!Number.isFinite(focus)) return null;
+    const visible = frames.flatMap(f => f.candidates.filter(p => p.score >= 43 && p.saturation <= 55 &&
+      withGrip(f, p, aspect, 0.065, 0.106)).map(p => ({ ...p, t: f.time, hand: f.grip })));
+    const exits = visible.filter(p => p.score >= 64 && p.brightness >= 108 &&
+      (impact ? Math.abs(p.t - focus) <= 0.042 && distanceTo(p.barrel, impact.position) <= 0.118
+        : p.t >= focus + 0.034 && p.t <= focus + 0.14) &&
+      visible.some(q => q.t > p.t && q.t - p.t <= 0.069 && q.score >= 56 &&
+        distanceTo(q.barrel, p.barrel) <= 0.080 && angleBetween(q.direction, p.direction) <= 0.48));
+
     for (const exit of exits) {
-      const support = visible.filter(p => exit.t - p.t >= 0.02 && exit.t - p.t <= 0.13 &&
-        distanceTo(p.grip, exit.grip) <= 0.14 && angleBetween(p.direction, exit.direction) >= 1.15 &&
-        distanceTo(p.barrel, exit.barrel) >= 0.09 && distanceTo(p.barrel, exit.barrel) <= 0.32)
-        .sort((a, b) => b.t - a.t || b.score - a.score);
-      for (const before of support) {
-        const prior = supporting(before);
-        if (!prior) continue;
-        return { points: [prior, before, exit].map(({ t, grip, barrel }) => ({ t, grip, barrel })),
-          contact: null, interpolateApproach: true,
-          bridge: { t: before.t, endTime: exit.t, start: before.barrel, end: exit.barrel,
-            control: mix(before.barrel, exit.barrel, 0.5) } };
-      }
+      // A net or glove can score well. Find the preceding distal shaft from
+      // its relationship to the observed handle and the corroborated extension.
+      const landing = impact?.position ?? exit.barrel;
+      const stop = impact?.t ?? exit.t;
+      const earliest = impact ? exit.t - 0.080 : burstTime + 0.006;
+      // Limit weak ridges that extend into the net based on the nearby clear shaft.
+      const visibleTip = p => mix(p.grip, p.barrel, Math.min(1, exit.length * 1.10 / p.length));
+      const candidates = visible.filter(p => {
+        const elapsed = exit.t - p.t;
+        const lift = (p.barrel.y - exit.barrel.y);
+        const turn = angleBetween(p.direction, exit.direction);
+        const handTravel = distanceTo(p.hand, exit.hand);
+        const travel = distanceTo(p.barrel, landing);
+        const forward = (landing.x - p.barrel.x) * aspect * exit.direction.x +
+          (landing.y - p.barrel.y) * exit.direction.y;
+        const towardExtension = (visibleTip(p).x - p.hand.x) * aspect * Math.sign(exit.direction.x);
+        return (Math.abs(exit.direction.x) < 0.55 || towardExtension >= 0.013) && elapsed >= 0.015 && elapsed <= 0.080 && p.t >= earliest && p.t < stop - 0.012 &&
+          handTravel <= 0.19 && travel >= 0.039 && travel <= 0.236 &&
+          forward >= -0.014 && turn <= 1.65 && turn >= 0.16 && lift > -0.092;
+      });
+      const before = candidates.reduce((best, p) => {
+        const rank = p.score + p.length * 37 - (exit.t - p.t) * 150 -
+          distanceTo(p.grip, p.hand) * 128;
+        return !best || best.rank < rank ? { rank, p } : best;
+      }, null)?.p;
+      if (!before) continue;
+      const start = visibleTip(before);
+      const motion = landing.y - start.y;
+      const control = {
+        x: mix(start, landing, 0.53).x,
+        y: within(landing.y - exit.direction.y * distanceTo(start, landing) * 0.36,
+          Math.min(start.y, landing.y) - 0.015, Math.max(start.y, landing.y) + Math.min(0.028, Math.abs(motion) + 0.01)),
+      };
+      return { points: [{ t: before.t, grip: before.grip, barrel: start }],
+        contact: impact, partial: true, bridge: { t: before.t, endTime: stop, start, end: landing, control } };
     }
     return null;
   }
 
-  function alignRecoveredContact(trace, impact, aspect) {
-    if (!trace || !impact) return trace;
-    const { bridge } = trace;
-    if (Math.abs(bridge.endTime - impact.t) > 0.065 || impact.t <= bridge.t ||
-      projectedDistance(bridge.end, impact.position, aspect) > 0.085) return null;
-    return { ...trace, points: trace.points.filter(p => p.t <= bridge.t), contact: impact,
-      bridge: { ...bridge, endTime: impact.t, end: impact.position,
-        control: mix(bridge.start, impact.position, 0.5) } };
+  function hasWristSupportedApproach(trace, pose, aspect) {
+    if (!trace?.bridge || !trace.contact) return false;
+    let supported = 0;
+    for (const { t, grip, barrel } of trace.points) {
+      if (!grip || projectedDistance(grip, barrel, aspect) < 0.092) continue;
+      const wrist = pose.find(f => f.grip && Math.abs(f.t - t) <= 0.024)?.grip;
+      if (!wrist || projectedDistance(wrist, barrel, aspect) < 0.135) continue;
+      const dx = (barrel.x-grip.x)*aspect, dy = barrel.y-grip.y;
+      const wx = (grip.x-wrist.x)*aspect, wy = grip.y-wrist.y;
+      const length = Math.hypot(dx,dy);
+      const along = (wx*dx+wy*dy)/length;
+      const across = Math.abs(wx*dy-wy*dx)/length;
+      // The net can hide the handle while a more distal piece of shaft is visible.
+      if (along >= -0.035 && along <= 0.17 && across <= 0.067) supported++;
+    }
+    return supported >= 2;
+  }
+
+  function trackHands(pose, gloves, aspect, start, stop) {
+    const bestRun = samples => {
+      let run = [], best = [];
+      for (const sample of samples) {
+        if (!sample.point || sample.t < start || sample.t > stop) continue;
+        const last = run.at(-1);
+        if (last) {
+          const elapsed = sample.t - last.t;
+          const gapLimit = elapsed > 0.072 ? 0.095 : 0.22;
+          if (elapsed > 0.105 || projectedDistance(sample.point, last.point, aspect) > gapLimit) run = [];
+        }
+        run.push(sample);
+        if (run.length >= 3 && run.length > best.length &&
+            projectedDistance(run[0].point, sample.point, aspect) >= 0.028) best = [...run];
+      }
+      return best;
+    };
+    const wrists = bestRun(pose.map(f => ({ t: f.t, point: f.w ?? f.grip })));
+    return wrists.length ? wrists : bestRun(gloves.map(({ t, x, y }) => ({ t, point: { x, y } })));
   }
 
   function throughContact(samples, contact, aspect, ballPoint, blurStart, maxBlurTime = 0.104) {
@@ -413,7 +467,7 @@
     return { points: visible, contact: impact };
   }
 
-  function paint(ctx, trace, time, rect) {
+  function paint(ctx, trace, time, rect, handPath = false) {
     const { points, contact, bridge, interpolateApproach } = trace;
     const impact = contact && time >= contact.t ? contact.position : null;
     if ((!points.length || points[0].t > time) && !impact) return false;
@@ -451,7 +505,7 @@
       ctx.strokeStyle = 'rgba(33,19,11,0.30)';
       ctx.lineWidth = width + 1.4;
       ctx.stroke();
-      ctx.strokeStyle = 'rgba(255,187,105,0.84)';
+      ctx.strokeStyle = handPath ? 'rgba(86,206,255,0.93)' : 'rgba(255,187,105,0.84)';
       ctx.lineWidth = width;
       ctx.stroke();
     };
@@ -463,7 +517,16 @@
       const tip = mix(handle, mix(control, end, progress), progress);
       ctx.beginPath();
       ctx.moveTo(start.x, start.y);
-      ctx.quadraticCurveTo(handle.x, handle.y, tip.x, tip.y);
+      if (bridge.exitControl) {
+        const exitControl = toCanvas(bridge.exitControl);
+        const mid = mix(control, exitControl, progress);
+        const edge = mix(exitControl, end, progress);
+        const entry = mix(handle, mid, progress);
+        const last = mix(entry, mix(mid, edge, progress), progress);
+        ctx.bezierCurveTo(handle.x, handle.y, entry.x, entry.y, last.x, last.y);
+      } else {
+        ctx.quadraticCurveTo(handle.x, handle.y, tip.x, tip.y);
+      }
       ctx.strokeStyle = 'rgba(33,19,11,0.28)';
       ctx.lineWidth = width + 1.2;
       ctx.stroke();
@@ -487,6 +550,12 @@
     return true;
   }
 
+  function paintHands(ctx, samples, time, rect) {
+    return paint(ctx, {
+      points: samples.map(({ t, point }) => ({ t, barrel: point })), interpolateApproach: true,
+    }, time, rect, true);
+  }
+
   global.HITIQBatTrail = { createDetector, findSwing, throughContact, recoverQuickSwing, recoverCageApproach,
-    recoverGlovedSwing, alignRecoveredContact, paint };
+    hasWristSupportedApproach, trackHands, paint, paintHands };
 })(globalThis);

@@ -1,4 +1,4 @@
-# HITIQ V1.86.4
+# HITIQ V1.86.5
 
 HITIQ checks the original video frames around likely contact when the browser can deliver high-frame-rate video. It uses their source timestamps to estimate initial ball flight and barrel speed. The analysis row shows **60 fps source timing** or **120 fps source timing** when that pass supplies the displayed estimates. The usual scan remains available for 30 fps video and when there are too few source frames.
 
@@ -12,14 +12,15 @@ python3 -m http.server 8000 --bind 127.0.0.1
 
 Open `http://127.0.0.1:8000/`. For iPhone access, use an HTTPS host you control and keep the app files together. Before changing hosts, use **Full backup (videos + data)** from Session History to transfer sessions between browser origins.
 
-## Review a bat trail
+## Review bat and hand paths
 
 1. In Hitting Lab, attach a swing video and save the session.
 2. Open the saved video. HITIQ starts analysis automatically on the first unscanned short video. **Analyze swing** can scan a different video. If HITIQ asks you to identify the hitter, tap their torso once.
-3. Play, scrub, or step through the swing. The orange line grows from the first sustained barrel movement and stays fixed after contact. A lighter section shows the estimated route through blur when the scan has a verified barrel observation on each side and finds ball contact. **Show bat trail** / **Hide bat trail** next to **View** toggles the marking.
-4. For a longer recording, set a clip range of up to eight seconds around one swing.
+3. Play, scrub, or step through the swing. **Show bat trail** toggles the orange barrel path. A lighter section estimates the path through a short blur. The trail stops at confirmed contact or the first supported extension.
+4. **Show hand path** sits next to the bat control. It draws a blue path from the tracked wrists or the visible grip. Show either path or both together.
+5. For a longer recording, set a clip range of up to eight seconds around one swing.
 
-The trail estimates a two-dimensional path from the video. Selecting a pose metric switches the video to that marking. Use **Analyze again** to add blur evidence to an earlier completed scan. The release ZIP contains the app and its bundled pose runtime. Session backups and swing footage are separate.
+The paths estimate two-dimensional movement from the video. Selecting a pose metric switches the video to that marking. If the barrel is hidden by netting, HITIQ may show only a short section near contact. The release ZIP contains the app and its bundled pose runtime. Session backups and swing footage are separate.
 
 If the barrel blurs or the hitter swings near the start of the clip, HITIQ checks a short window around the hand motion for additional barrel observations. A lighter section connects the observations across blur. The trail can appear when there is too little ball evidence to mark contact. A contact ring appears only when the ball scan confirms it.
 
@@ -64,7 +65,8 @@ The browser tests default to `http://127.0.0.1:8000/`. Set `HITIQ_BASE_URL` if y
 
 `tests/cage-browser.cjs` checks saved-session analysis of the two supplied batting-cage clips. Set `HITIQ_TEST_CAGE_FIRST` to `Video_1 (1).mov` and `HITIQ_TEST_CAGE_SECOND` to `Video (3).mov`. Pass `webkit` as the script argument to use the iPhone profile.
 
-Set `HITIQ_TEST_CAGE_NO_CONTACT=1` to run the first cage clip with contact estimates disabled and the first barrel recovery forced to miss. The test checks that HITIQ retries within the same scan and draws the approach on replay.
+Set `HITIQ_TEST_CAGE_NO_CONTACT=1` to run the first cage clip with contact estimates disabled and the first barrel recovery forced to miss. The test checks that HITIQ retries within the same scan and draws the visible barrel section on replay.
 Set `HITIQ_TEST_CAGE_NO_CONTACT=sequence` to exercise the final fallback that reads the source frames in order.
+Set `HITIQ_TEST_CAGE_WRONG_HIT=1` to inject the unsupported early contact candidate observed behind the net and exercise recovery on the first scan.
 
 `tests/early-swing-browser.cjs` checks the automatic retry for `Video (4).mov`. Set `HITIQ_TEST_EARLY_SWING` to the original attachment and use `webkit` for the iPhone profile.
