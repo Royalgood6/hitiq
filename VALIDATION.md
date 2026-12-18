@@ -1,3 +1,9 @@
+# V1.86.4 validation
+
+The previous build finished the automatic scan after both videos had already played to the end. On review of `Video_1 (1).mov`, it also left the approach blank at 2.33 s because the first observed barrel positions were two frames apart. The updated renderer progressively connects the supported approach observations. The scan can retry short, differently timed frame windows before saving its first result.
+
+The browser regressions exercise the first playback, the replay cued by analysis, and actual canvas output while each hitter swings. The cage clip has a trail before the detected contact around 2.42 s. The early side-view swing has a visible trail before 0.27 s, and the saved trail holds through the recoil. The cage fallback test disables contact estimates and rejects the first recovery window, then checks that the same automatic scan still recovers the trail. A Chromium run also rejected every seek-based recovery window and verified the trail from frames decoded in order.
+
 # V1.86.3 validation
 
 In `Video (4).mov`, the main scan favored the later reset. Its earlier retry found some barrel candidates, but the rendering filter rejected a gap during the fast swing. The focused retry uses the hitter's grip movement to select the early swing and to check the direction of the visible extension. In Chromium 156 and WebKit 26.5 with the iPhone 15 profile, the recovered trail begins near 0.12 s and holds from the end of the swing through the reset. The browser test also checks both states of the trail toggle and verifies that no contact mark or speed estimate is generated for this clip.

@@ -6,7 +6,7 @@
   const decodeRate = 0.125;
   const median = values => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
 
-  async function collect(video, start, end, seek, cancelled, observe) {
+  async function collect(video, start, end, seek, cancelled, observe, minFrameRate = 49) {
     if (!video.requestVideoFrameCallback || !video.cancelVideoFrameCallback ||
         end - start < 0.14 || cancelled()) return null;
     const playbackRate = video.playbackRate;
@@ -51,7 +51,7 @@
               gaps.push(mediaTime - previousTime);
               if (gaps.length === 6) {
                 interval = median(gaps);
-                if (interval < 1 / 145 || interval > 1 / 49) return finish(false);
+                if (interval < 1 / 145 || interval > 1 / minFrameRate) return finish(false);
               }
             }
             previousTime = mediaTime;
@@ -100,5 +100,5 @@
     return { timing, result, trail };
   }
 
-  global.HITIQNativeImpact = { scan };
+  global.HITIQNativeImpact = { scan, collect };
 })(globalThis);

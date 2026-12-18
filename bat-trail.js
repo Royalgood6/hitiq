@@ -238,15 +238,18 @@
     const points = findSwing(focused, aspect);
     if (points.length < 5) return null;
     const travel = (a, b) => projectedDistance(a.barrel, b.barrel, aspect);
-    const rates = points.slice(1).map((p, i) => alongSwing(p.barrel, points[i].barrel) / (p.t - points[i].t));
-    const peak = rates.indexOf(Math.max(...rates));
-    const before = points[peak], after = points[peak + 1];
-    if (peak < 1 || peak + 2 >= points.length || Math.abs(time - (before.t + after.t) / 2) > 0.13 ||
-        alongSwing(after.barrel, before.barrel) < 0.085 || after.t - before.t > 0.14 ||
-        projectedDistance(before.grip, after.grip, aspect) > travel(before, after) * 0.82) return null;
     const hasGrip = point => frames.some(f => f.grip && Math.abs(f.time - point.t) <= 0.07 &&
       projectedDistance(f.grip, point.grip, aspect) <= 0.12);
-    if (!hasGrip(before) || !hasGrip(after)) return null;
+    const links = points.slice(1).map((after, index) => ({ before: points[index], after, index,
+      advance: alongSwing(after.barrel, points[index].barrel) }));
+    // Rank only supported links. A quick barrel movement during recoil can be
+    // faster than the observed swing across a longer, blurred interval.
+    const best = links.filter(({ before, after, index, advance }) => index >= 1 && index + 2 < points.length &&
+      Math.abs(time - (before.t + after.t) / 2) <= 0.13 && advance >= 0.085 && after.t - before.t <= 0.14 &&
+      projectedDistance(before.grip, after.grip, aspect) <= travel(before, after) * 0.82 &&
+      hasGrip(before) && hasGrip(after)).sort((a, b) => b.advance - a.advance)[0];
+    if (!best) return null;
+    const { before, after, index: peak } = best;
     // Draw only the observed runs on either side, joining the short blur gap
     // in a lighter stroke. This pass has no ball-contact evidence.
     const usableStep = (a, b) => b.t - a.t <= 0.055 ||
@@ -256,7 +259,7 @@
     while (end + 1 < points.length && points[end + 1].t <= time + 0.165 &&
       alongSwing(points[end + 1].barrel, points[end].barrel) >= -0.01 && usableStep(points[end], points[end + 1])) end++;
     if (peak - start < 1) return null;
-    return { points: points.slice(start, end + 1), contact: null, bridge: {
+    return { points: points.slice(start, end + 1), contact: null, interpolateApproach: true, bridge: {
       t: before.t, endTime: after.t, start: before.barrel, end: after.barrel,
       control: mix(before.barrel, after.barrel, 0.5),
     } };
@@ -270,7 +273,7 @@
       distanceTo(p.grip, frame.grip) <= 0.055);
     // Confirm the blurred approach using a moving shaft visible immediately
     // after contact. Use that evidence to validate the trace without extending it.
-    const exit = frames.some(frame => frame.time > impact.t && frame.time - impact.t <= 0.07 &&
+    const exit = frames.some(frame => frame.time >= impact.t - 0.012 && frame.time - impact.t <= 0.07 &&
       candidates(frame).some(p => p.score >= 58 && distanceTo(p.barrel, impact.position) <= 0.068));
     if (!exit) return null;
     const points = [anchor];
@@ -284,30 +287,46 @@
       }).sort((a, b) => distanceTo(a.barrel, next.barrel) - distanceTo(b.barrel, next.barrel))[0];
       if (observed && next.t - frame.time <= 0.071) points.unshift({ t: frame.time, grip: observed.grip, barrel: observed.barrel });
     }
-    return points.length >= 3 ? { ...trace, points } : null;
+    return points.length >= 3 ? { ...trace, points, interpolateApproach: true } : null;
   }
 
   function recoverGlovedSwing(frames, aspect, burstTime) {
     const distanceTo = (a, b) => projectedDistance(a, b, aspect);
     const visible = frames.flatMap(f => !f.grip ? [] : f.candidates.filter(p =>
       p.score >= 45 && distanceTo(p.grip, f.grip) <= 0.055).map(p => ({ ...p, t: f.time })));
-    const exit = visible.find(p => p.t >= burstTime + 0.04 && p.t <= burstTime + 0.15 && p.score >= 65 &&
+    const exits = visible.filter(p => p.t >= burstTime + 0.04 && p.t <= burstTime + 0.15 && p.score >= 65 &&
       visible.some(q => q.t > p.t && q.t - p.t <= 0.063 && q.score >= 58 &&
         distanceTo(q.barrel, p.barrel) <= 0.06 && angleBetween(q.direction, p.direction) <= 0.45));
-    if (!exit) return null;
-    const support = visible.filter(p => exit.t - p.t >= 0.02 && exit.t - p.t <= 0.13 &&
-      distanceTo(p.grip, exit.grip) <= 0.14 && angleBetween(p.direction, exit.direction) >= 1.15 &&
-      distanceTo(p.barrel, exit.barrel) >= 0.09 && distanceTo(p.barrel, exit.barrel) <= 0.32)
-      .sort((a, b) => b.t - a.t || b.score - a.score);
-    const supporting = p => visible.findLast(q => q.t < p.t && p.t - q.t <= 0.105 &&
-      distanceTo(q.grip, p.grip) <= 0.15 && distanceTo(q.barrel, p.barrel) <= 0.17 &&
-      angleBetween(q.direction, p.direction) <= 0.60);
-    const before = support.find(p => supporting(p));
-    if (!before) return null;
-    const prior = supporting(before);
-    return { points: [prior, before, exit].map(({ t, grip, barrel }) => ({ t, grip, barrel })), contact: null,
-      bridge: { t: before.t, endTime: exit.t, start: before.barrel, end: exit.barrel,
-        control: mix(before.barrel, exit.barrel, 0.5) } };
+    const supporting = p => visible.find(q => {
+      if (q.t >= p.t || p.t - q.t > 0.105 || distanceTo(q.grip, p.grip) > 0.15) return false;
+      const travel = distanceTo(q.barrel, p.barrel);
+      return travel >= 0.018 && travel <= 0.17 && angleBetween(q.direction, p.direction) <= 0.60;
+    });
+    for (const exit of exits) {
+      const support = visible.filter(p => exit.t - p.t >= 0.02 && exit.t - p.t <= 0.13 &&
+        distanceTo(p.grip, exit.grip) <= 0.14 && angleBetween(p.direction, exit.direction) >= 1.15 &&
+        distanceTo(p.barrel, exit.barrel) >= 0.09 && distanceTo(p.barrel, exit.barrel) <= 0.32)
+        .sort((a, b) => b.t - a.t || b.score - a.score);
+      for (const before of support) {
+        const prior = supporting(before);
+        if (!prior) continue;
+        return { points: [prior, before, exit].map(({ t, grip, barrel }) => ({ t, grip, barrel })),
+          contact: null, interpolateApproach: true,
+          bridge: { t: before.t, endTime: exit.t, start: before.barrel, end: exit.barrel,
+            control: mix(before.barrel, exit.barrel, 0.5) } };
+      }
+    }
+    return null;
+  }
+
+  function alignRecoveredContact(trace, impact, aspect) {
+    if (!trace || !impact) return trace;
+    const { bridge } = trace;
+    if (Math.abs(bridge.endTime - impact.t) > 0.065 || impact.t <= bridge.t ||
+      projectedDistance(bridge.end, impact.position, aspect) > 0.085) return null;
+    return { ...trace, points: trace.points.filter(p => p.t <= bridge.t), contact: impact,
+      bridge: { ...bridge, endTime: impact.t, end: impact.position,
+        control: mix(bridge.start, impact.position, 0.5) } };
   }
 
   function throughContact(samples, contact, aspect, ballPoint, blurStart, maxBlurTime = 0.104) {
@@ -395,7 +414,7 @@
   }
 
   function paint(ctx, trace, time, rect) {
-    const { points, contact, bridge } = trace;
+    const { points, contact, bridge, interpolateApproach } = trace;
     const impact = contact && time >= contact.t ? contact.position : null;
     if ((!points.length || points[0].t > time) && !impact) return false;
 
@@ -410,8 +429,12 @@
     const paintRun = run => {
       const visible = run.filter(p => p.t <= time);
       const last = visible.at(-1), next = run[visible.length];
-      if (last && next && next.t - last.t <= 0.073 &&
-          projectedDistance(next.barrel, last.barrel, rect.width / rect.height) <= 0.095) {
+      // The recovery pass has already linked these observations to the same swing.
+      // Reveal that segment between the sampled frames instead of jumping at its end.
+      const maxGap = interpolateApproach ? 0.105 : 0.073;
+      const maxTravel = interpolateApproach ? 0.17 : 0.095;
+      if (last && next && next.t - last.t <= maxGap &&
+          projectedDistance(next.barrel, last.barrel, rect.width / rect.height) <= maxTravel) {
         visible.push({ barrel: mix(last.barrel, next.barrel, (time - last.t) / (next.t - last.t)) });
       }
       if (visible.length < 2) return;
@@ -464,5 +487,6 @@
     return true;
   }
 
-  global.HITIQBatTrail = { createDetector, findSwing, throughContact, recoverQuickSwing, recoverCageApproach, recoverGlovedSwing, paint };
+  global.HITIQBatTrail = { createDetector, findSwing, throughContact, recoverQuickSwing, recoverCageApproach,
+    recoverGlovedSwing, alignRecoveredContact, paint };
 })(globalThis);
